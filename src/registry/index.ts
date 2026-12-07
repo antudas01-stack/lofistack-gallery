@@ -977,6 +977,76 @@ Output: a real table (rows are session times, columns are the seven days) with c
 
 Props: title, defaultSubjects, defaultStart, defaultEnd, defaultSessionMinutes, defaultBreakMinutes, defaultStudyDays, weekStart, hardFirst, maxSubjects, onChange(routine), className. The routine updates live on every change. Use a container query for the layout, support light and dark mode, label every field, use table caption and scoped headers, aria-pressed day buttons, role=alert for problems and role=status for confirmations.`,
   },
+  {
+    slug: "document-converter",
+    name: "Document Converter",
+    type: "form",
+    week: 9,
+    addedOn: "2026-12-07",
+    summary: "Convert between PDF, Word, Markdown, HTML, TXT and CSV in the browser, with no upload and no size limit.",
+    description:
+      "A file converter that works fully on your device. Drop PDF, Word (.docx), Markdown, HTML, TXT or CSV files (or paste text), pick what to turn them into, and download. Nothing is uploaded, so there is no MB limit and files stay private. Every file is read into one shared document model (headings, paragraphs with bold, italic, links and code, nested and task lists, tables, code blocks, quotes, pictures and page breaks), so any format can become any other. PDFs are read with pdf.js and rebuilt from the layout: headings from font size, lists from markers and indents, tables from aligned columns, two-column pages and side-by-side blocks in reading order, and repeated headers, footers, page numbers and slide decorations removed. PDF and Word files are written by the component's own writers, with page numbers, bookmarks, clickable links and Bangla text kept. Locked PDFs ask for the password, and you can see what was read and preview the output before saving. `readDocument` and `writeDocument` are exported for use without the UI.",
+    sourcePath: "src/components/gallery/document-converter.tsx",
+    extraSourcePaths: [
+      "src/components/gallery/document-converter-engine.ts",
+      "src/components/gallery/document-converter-pdf.ts",
+    ],
+    usage: `import { DocumentConverter } from "@/components/gallery/document-converter";
+
+<DocumentConverter
+  title="Convert a document"
+  formats={["pdf", "docx", "md", "html", "txt", "csv"]}
+  defaultFormat="pdf"
+  onConvert={(file) => {
+    // e.g. upload the converted file to the client's folder
+    console.log(file.source, "→", file.fileName, file.blob.size);
+  }}
+/>
+
+// Or without the UI:
+import { readDocument, writeDocument } from "@/components/gallery/document-converter-engine";
+
+const model = await readDocument(file, file.name);
+const { blob, fileName } = await writeDocument(model, "md");`,
+    props: [
+      { name: "title", type: "string", default: `"Document Converter"`, description: "Heading and accessible name of the section." },
+      { name: "formats", type: "DocFormat[]", default: "all six", description: "Output formats to offer, in order: \"pdf\", \"docx\", \"md\", \"html\", \"txt\", \"csv\"." },
+      { name: "defaultFormat", type: "DocFormat", default: "first of formats", description: "Output format picked at the start." },
+      { name: "defaultPageSize", type: "\"a4\" | \"letter\"", default: `"a4"`, description: "Page size for PDF and Word output." },
+      { name: "maxFileMB", type: "number", description: "Optional cap per file. Leave it out for no limit." },
+      { name: "multiple", type: "boolean", default: "true", description: "Accept several files at once and offer Download all as one zip." },
+      { name: "samples", type: "boolean", default: "true", description: "Shows the Try a sample buttons (Markdown, PDF and Word)." },
+      { name: "initialText", type: "string", description: "Markdown, HTML or plain text to load on first render, as if it was pasted." },
+      { name: "initialTextName", type: "string", description: "File name for initialText, e.g. \"notes.md\". Guessed from the text if left out." },
+      { name: "pdfWorkerSrc", type: "string", description: "Where pdf.js loads its worker from. Bundled by default." },
+      { name: "pdfAssetsUrl", type: "string", default: "jsDelivr", description: "Where pdf.js loads font tables (cmaps/, standard_fonts/) from, for self-hosting." },
+      { name: "onConvert", type: "(file: ConvertedFile) => void", description: "Called after every download with { source, from, to, fileName, blob }." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["Empty", "Drag over", "Paste text open", "Reading with progress", "Ready", "Password needed", "Wrong password", "File too big (only with maxFileMB)", "Could not read", "Scanned PDF warning", "Preview: what was read", "Preview: output", "Converting", "Downloaded", "Several files / Download all"],
+    accessibility: [
+      "The drop area has real Choose files and Paste text buttons, so nothing needs a mouse or drag and drop.",
+      "Output formats are a fieldset of radio buttons with a legend, each with a visible focus ring.",
+      "Reading progress uses role=\"progressbar\" with the page count, and each file can be cancelled.",
+      "Errors use role=\"alert\"; ready, saved and password messages are announced through a polite live region.",
+      "The password field has a label, says when the password was wrong and gets the cursor back for the next try.",
+      "The preview uses tabs with aria-selected, and pictures from the document keep their alt text.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called DocumentConverter: a file converter that runs fully in the browser, with no upload and no file size limit. Only dependency: pdfjs-dist for reading PDFs.
+
+Formats: read and write PDF, Word (.docx), Markdown, HTML, TXT and CSV, so any format can become any other (PDF to Markdown, Markdown to PDF, Word to PDF and so on).
+
+How: read every file into one shared document model: headings, paragraphs with bold / italic / strike / code / links, nested and task lists, tables with alignment, code blocks, quotes, pictures, rules and page breaks. Then write the model out to the chosen format.
+- Markdown: full GFM (tables, task lists, front matter, reference links); pictures from data URLs, dropped image files or a zip.
+- HTML: use DOMParser, keep Google Docs bold / italic styles, lists, tables with colspan.
+- Word: unzip with DecompressionStream and read document.xml, styles, numbering, links, pictures and tables.
+- PDF: use pdf.js and rebuild the structure from the layout: lines from text positions, headings from font size, lists from markers and indents, tables from aligned columns, two-column pages and side-by-side blocks in reading order, remove repeated headers / footers / page numbers and slide decorations, join words split with a hyphen, keep links and pictures (encode them with my own PNG encoder so big files stay fast). Ask for the password on locked PDFs and warn about scanned pages.
+- Write PDF and Word with my own writers (no libraries): page numbers, bookmarks from headings, clickable links, tables that repeat their header row, pictures, and Bangla text drawn as images so it never turns into boxes.
+
+UI: drop zone with Choose files, Paste text and Try a sample (Markdown / PDF / Word), the output format as radio chips, page size A4 / Letter, a list of files with size, summary, progress and Cancel, per-file Download plus Download all as zip, and a preview with "What was read" and the output. Read big files one by one so memory stays low.
+
+Props: title, formats, defaultFormat, defaultPageSize, maxFileMB (empty = no limit), multiple, samples, initialText, initialTextName, pdfWorkerSrc, pdfAssetsUrl, onConvert(file), className. Container query layout, light and dark mode, labelled controls, role=alert for errors and a live region for status.`,
+  },
 ];
 
 export function getComponent(slug: string) {

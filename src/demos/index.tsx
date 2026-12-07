@@ -21,6 +21,11 @@ import { PhotoResizerCard, PhotoResizerPlayground, PhotoResizerStates } from "./
 import { SunCompassCard, SunCompassPlayground, SunCompassStates } from "./sun-compass-demo";
 import { MoodEmojiCard, MoodEmojiPlayground, MoodEmojiStates } from "./mood-emoji-demo";
 import { StudyRoutineCard, StudyRoutinePlayground, StudyRoutineStates } from "./study-routine-demo";
+import {
+  DocumentConverterCard,
+  DocumentConverterPlayground,
+  DocumentConverterStates,
+} from "./document-converter-demo";
 import { GhostSnakeCard, GhostSnakePlayground, GhostSnakeStates } from "./ghost-snake-demo";
 import { CommandPaletteCard, CommandPalettePlayground, CommandPaletteStates } from "./command-palette-demo";
 import { ReceiptCardCard, ReceiptCardPlayground, ReceiptCardStates } from "./receipt-card-demo";
@@ -65,6 +70,11 @@ const DEMOS: Record<string, Record<DemoView, ComponentType>> = {
   "sun-compass": { playground: SunCompassPlayground, states: SunCompassStates, card: SunCompassCard },
   "mood-emoji": { playground: MoodEmojiPlayground, states: MoodEmojiStates, card: MoodEmojiCard },
   "study-routine": { playground: StudyRoutinePlayground, states: StudyRoutineStates, card: StudyRoutineCard },
+  "document-converter": {
+    playground: DocumentConverterPlayground,
+    states: DocumentConverterStates,
+    card: DocumentConverterCard,
+  },
 };
 
 /** Client-side lookup so server pages can render a demo by slug. */

@@ -33,6 +33,13 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
   // Component sources all live in src/components/gallery — keep the read scoped there.
   const fileName = path.basename(entry.sourcePath);
   const source = await readFile(path.join(process.cwd(), "src", "components", "gallery", fileName), "utf8");
+  const extraFiles = await Promise.all(
+    (entry.extraSourcePaths ?? []).map(async (sourcePath) => {
+      const name = path.basename(sourcePath);
+      const text = await readFile(path.join(process.cwd(), "src", "components", "gallery", name), "utf8");
+      return { name, sourcePath, lines: text.split("\n").length };
+    }),
+  );
   const { prev, next } = getNeighbours(slug);
 
   return (
@@ -118,7 +125,37 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
           label={`${entry.name} preview and code`}
           items={[
             { id: "preview", label: "Preview", content: <Demo slug={entry.slug} view="playground" /> },
-            { id: "code", label: "Code", content: <CodeBlock code={source} filename={fileName} maxHeight="36rem" /> },
+            {
+              id: "code",
+              label: "Code",
+              content: (
+                <>
+                  <CodeBlock code={source} filename={fileName} maxHeight="36rem" />
+                  {extraFiles.length > 0 && (
+                    <div className="mt-3">
+                      <p className="mb-2 text-sm text-fg-muted">This component also uses:</p>
+                      <ul className="grid gap-2 sm:grid-cols-2">
+                        {extraFiles.map((file) => (
+                          <li key={file.name}>
+                            <a
+                              href={sourceUrl(file.sourcePath)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm transition hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <span className="truncate font-mono text-[13px]">{file.name}</span>
+                              <span className="shrink-0 text-xs text-fg-muted">
+                                {file.lines.toLocaleString("en-US")} lines · View on GitHub
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              ),
+            },
           ]}
         />
 

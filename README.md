@@ -33,6 +33,7 @@ Every component gets its own page at `/components/<slug>` with:
 | 07 | chart | Sun Compass | [/components/sun-compass](https://antu-lofistack-gallery.vercel.app/components/sun-compass) |
 | 08 | input | Mood Emoji | [/components/mood-emoji](https://antu-lofistack-gallery.vercel.app/components/mood-emoji) |
 | 08 | table | Study Routine | [/components/study-routine](https://antu-lofistack-gallery.vercel.app/components/study-routine) |
+| 09 | form | Document Converter | [/components/document-converter](https://antu-lofistack-gallery.vercel.app/components/document-converter) |
 
 ## Run locally
 

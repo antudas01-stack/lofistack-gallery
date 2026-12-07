@@ -35,6 +35,8 @@ export interface ComponentEntry {
   description: string;
   /** Repo-relative path to the component source shown on the page. */
   sourcePath: string;
+  /** Other files the component needs, linked under the code (too long to show inline). */
+  extraSourcePaths?: string[];
   /** Short import + usage example. */
   usage: string;
   props: PropDoc[];
