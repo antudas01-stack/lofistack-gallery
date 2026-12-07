@@ -11,7 +11,7 @@
  * the browser, which shapes them properly, and placed as crisp images.
  */
 
-import type { PDFPageProxy } from "pdfjs-dist";
+import type { PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
   ConvertError,
   canvasBytes,
@@ -103,14 +103,16 @@ interface RawItem {
   fontName: string;
 }
 
-type PdfJs = typeof import("pdfjs-dist");
+// The legacy build carries polyfills (e.g. Uint8Array.prototype.toHex), so PDFs also open in
+// browsers that are a few versions behind; the modern build fails there with "toHex is not a function".
+type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let workerPort: Worker | null = null;
 
 async function loadPdfJs(options: ReadOptions): Promise<PdfJs> {
-  const pdfjs = await import("pdfjs-dist");
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   if (options.pdf?.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = options.pdf.workerSrc;
   else if (!workerPort) {
-    workerPort = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), { type: "module" });
+    workerPort = new Worker(new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url), { type: "module" });
     pdfjs.GlobalWorkerOptions.workerPort = workerPort;
   }
   return pdfjs;

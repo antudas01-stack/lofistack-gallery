@@ -1032,7 +1032,7 @@ const { blob, fileName } = await writeDocument(model, "md");`,
       "The password field has a label, says when the password was wrong and gets the cursor back for the next try.",
       "The preview uses tabs with aria-selected, and pictures from the document keep their alt text.",
     ],
-    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called DocumentConverter: a file converter that runs fully in the browser, with no upload and no file size limit. Only dependency: pdfjs-dist for reading PDFs.
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called DocumentConverter: a file converter that runs fully in the browser, with no upload and no file size limit. Only dependency: pdfjs-dist for reading PDFs (its legacy build, so PDFs also open in older browsers).
 
 Formats: read and write PDF, Word (.docx), Markdown, HTML, TXT and CSV, so any format can become any other (PDF to Markdown, Markdown to PDF, Word to PDF and so on).
 
