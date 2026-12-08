@@ -34,6 +34,7 @@ Every component gets its own page at `/components/<slug>` with:
 | 08 | input | Mood Emoji | [/components/mood-emoji](https://antu-lofistack-gallery.vercel.app/components/mood-emoji) |
 | 08 | table | Study Routine | [/components/study-routine](https://antu-lofistack-gallery.vercel.app/components/study-routine) |
 | 09 | form | Document Converter | [/components/document-converter](https://antu-lofistack-gallery.vercel.app/components/document-converter) |
+| 09 | card | QR Code Studio | [/components/qr-studio](https://antu-lofistack-gallery.vercel.app/components/qr-studio) |
 
 ## Run locally
 

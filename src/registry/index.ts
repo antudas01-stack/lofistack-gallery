@@ -1051,6 +1051,68 @@ UI: drop zone with Choose files, Paste text and Try a sample (Markdown / PDF / W
 
 Props: title, formats, defaultFormat, defaultPageSize, maxFileMB (empty = no limit), multiple, samples, initialText, initialTextName, pdfWorkerSrc, pdfAssetsUrl, pdfOcr, onConvert(file), className. Container query layout, light and dark mode, labelled controls, role=alert for errors and a live region for status.`,
   },
+  {
+    slug: "qr-studio",
+    name: "QR Code Studio",
+    type: "card",
+    week: 9,
+    addedOn: "2026-12-09",
+    summary: "Paste a link, email, phone number or text and get a styled QR code that scans, ready to download or share.",
+    description:
+      "A QR code maker for clients. Paste or type anything into one box and the studio works out what it is: a link (example.com becomes https://example.com), an email address (opens a new email, with an optional subject and message), a phone number (call, SMS or a WhatsApp chat) or plain text, Bangla included. The code updates as you type. Pick a style (Classic, Ink, Ocean, Sunset, Forest, Grape) or set the dots, corners, colours with an optional fade, a logo badge or your own image in the middle, and a frame with a caption such as the domain or \"Scan to call\". A scan check warns about low contrast, light-on-dark codes and very dense codes, and shows the smallest print size. Download PNG (512 to 2048 px) or SVG, copy the image, share it, or copy a link that opens the page with the same code ready. The QR encoder is written from the standard with no library, and was checked module by module against a reference encoder for all 40 versions and 4 error correction levels. `encodeQr` and `qrToSvg` are exported for use without the UI.",
+    sourcePath: "src/components/gallery/qr-studio.tsx",
+    extraSourcePaths: ["src/components/gallery/qr-studio-encoder.ts", "src/components/gallery/qr-studio-svg.ts"],
+    usage: `import { QrStudio } from "@/components/gallery/qr-studio";
+
+<QrStudio
+  defaultValue="riocoffee.com"
+  defaultPreset="ink"
+  defaultLogo="badge"
+  urlParam="qr" // /page?qr=hello@riocoffee.com opens with that code
+  onChange={(qr) => console.log(qr?.kind, qr?.payload)}
+/>
+
+// Or without the UI:
+import { encodeQr, qrToSvg } from "@/components/gallery/qr-studio";
+
+const qr = encodeQr("https://riocoffee.com", { ecl: "M" });
+const { svg } = qrToSvg(qr, { style: { dots: "rounded", eyes: "rounded", fg: "#1e1b4b", bg: "#ffffff" } });`,
+    props: [
+      { name: "title", type: "string", default: `"QR Code Studio"`, description: "Heading and accessible name of the section." },
+      { name: "description", type: "string", description: "Line under the title. Pass an empty string to hide it." },
+      { name: "defaultValue", type: "string", default: `""`, description: "Starting content: a link, email address, phone number or any text." },
+      { name: "placeholder", type: "string", description: "Placeholder for the content box." },
+      { name: "defaultPreset", type: "\"classic\" | \"ink\" | \"ocean\" | \"sunset\" | \"forest\" | \"grape\"", default: `"ink"`, description: "Style picked at the start." },
+      { name: "defaultStyle", type: "Partial<QrStyle>", description: "Changes on top of the preset: dots, eyes, fg, fg2 (fade), eye, bg." },
+      { name: "defaultLogo", type: "\"none\" | \"badge\" | \"image\"", default: `"none"`, description: "Picture in the middle. Badge follows the content (domain letter, mail, phone or chat icon). Any logo switches to the strongest error correction." },
+      { name: "defaultLogoSrc", type: "string", description: "Image for the \"image\" logo (data: or same-origin URL). People can also choose their own." },
+      { name: "defaultFrame", type: "boolean", default: "true", description: "Frame with a caption under the code." },
+      { name: "defaultCaption", type: "string", description: "Frame caption. By default it follows the content: the domain, \"Scan to email\", \"Scan to call\" and so on." },
+      { name: "defaultPhoneAction", type: "\"call\" | \"sms\" | \"whatsapp\"", default: `"call"`, description: "What a phone number code does at the start." },
+      { name: "showStyle", type: "boolean", default: "true", description: "Shows the style panel (presets, dots, corners, colours, logo, frame)." },
+      { name: "urlParam", type: "string", description: "Reads the content from this URL parameter and adds Copy share link, which builds a link that opens with the same code." },
+      { name: "fileName", type: "string", description: "Download name without the extension. By default it follows the content, e.g. qr-riocoffee-com." },
+      { name: "onChange", type: "(result: QrStudioResult | null) => void", description: "Called when the code changes with { kind, payload, version, size, ecl }, or null when there is nothing to encode." },
+    ],
+    states: ["Empty", "Link (auto-detected)", "Email with subject", "Phone: call / SMS / WhatsApp", "Plain text", "Type chosen by hand", "Badge or image logo", "Framed with caption", "Scans well", "Low contrast warning", "Light-on-dark warning", "Dense code warning", "Too long", "Saved / copied / shared"],
+    accessibility: [
+      "The content box, email fields, message field and caption all have labels.",
+      "Type, phone action, dots, corners, logo and PNG size are radio groups with arrow-key movement and one tab stop each; types that don't fit the content are marked aria-disabled with a reason.",
+      "The preview is role=\"img\" with a label that says the type and the exact content stored in the code.",
+      "The scan check is written out in words, not only shown as a colour.",
+      "Saved, copied and shared messages are announced through a polite live region.",
+      "Visible focus rings everywhere, in light and dark mode.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called QrStudio that turns a link, email, phone number or text into a styled QR code, with no QR library.
+
+Encoder: write it from the QR standard (ISO 18004): versions 1-40, error correction L/M/Q/H, numeric / alphanumeric / byte (UTF-8) mode, Reed-Solomon over GF(256), block interleaving, alignment and version patterns, format bits, all 8 masks with the penalty rules. Pick the smallest version and raise the error correction when it is free. Check it module by module against a reference encoder.
+
+Detection: one box. Email → mailto: (optional subject and message). example.com or https://… → a link (add https://). A phone number (7-15 digits, 00 → +) → tel:, SMSTO: or a wa.me WhatsApp link with an optional message. Anything else → plain text. Show the type as chips, auto-detected but changeable by hand.
+
+Style: presets (Classic, Ink, Ocean, Sunset, Forest, Grape), dots (square, rounded and joined, dots, soft), corners (square, rounded, dot, leaf), code / fade / corner / background colours, a logo in the middle (a badge from the content or an uploaded image, with the strongest error correction and the modules under it cleared) and a frame with a caption. Render to SVG. Scan check: contrast, light on dark, dense code, print size.
+
+Actions: download PNG (512 / 1024 / 2048) or SVG, copy image, Web Share, and a share link (?qr=) that opens the page with the same code. Props: title, description, defaultValue, placeholder, defaultPreset, defaultStyle, defaultLogo, defaultLogoSrc, defaultFrame, defaultCaption, defaultPhoneAction, showStyle, urlParam, fileName, onChange. Export encodeQr and qrToSvg. Container query layout, light and dark mode, labelled controls, radio groups with arrow keys, a live region for status.`,
+  },
 ];
 
 export function getComponent(slug: string) {
