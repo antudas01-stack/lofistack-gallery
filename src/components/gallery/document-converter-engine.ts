@@ -62,15 +62,26 @@ export interface DocModel {
   pages?: number;
 }
 
+/** Self-hosted Tesseract files; jsDelivr is used for any left out. */
+export interface OcrPaths {
+  workerPath?: string;
+  corePath?: string;
+  langPath?: string;
+}
+
 export interface ReadOptions {
   /** Password for a protected PDF. */
   password?: string;
   signal?: AbortSignal;
-  onProgress?: (done: number, total: number) => void;
+  /** `label` replaces the usual "page done of total" wording, e.g. while OCR runs. */
+  onProgress?: (done: number, total: number, label?: string) => void;
   /** Image files dropped next to a Markdown or HTML file, keyed by lower-case file name. */
   assets?: Map<string, Blob>;
-  /** Where pdf.js loads its worker and font tables from. */
-  pdf?: { workerSrc?: string; assetsUrl?: string };
+  /**
+   * Where pdf.js loads its worker and font tables from, and where Tesseract (used for Bangla text
+   * a PDF stores with the wrong letters) loads from. `ocr: false` turns that OCR off.
+   */
+  pdf?: { workerSrc?: string; assetsUrl?: string; ocr?: false | OcrPaths };
 }
 
 export interface WriteOptions {

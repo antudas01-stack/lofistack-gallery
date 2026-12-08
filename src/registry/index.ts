@@ -985,11 +985,13 @@ Props: title, defaultSubjects, defaultStart, defaultEnd, defaultSessionMinutes, 
     addedOn: "2026-12-07",
     summary: "Convert between PDF, Word, Markdown, HTML, TXT and CSV in the browser, with no upload and no size limit.",
     description:
-      "A file converter that works fully on your device. Drop PDF, Word (.docx), Markdown, HTML, TXT or CSV files (or paste text), pick what to turn them into, and download. Nothing is uploaded, so there is no MB limit and files stay private. Every file is read into one shared document model (headings, paragraphs with bold, italic, links and code, nested and task lists, tables, code blocks, quotes, pictures and page breaks), so any format can become any other. PDFs are read with pdf.js and rebuilt from the layout: headings from font size, lists from markers and indents, tables from aligned columns, two-column pages and side-by-side blocks in reading order, and repeated headers, footers, page numbers and slide decorations removed. PDF and Word files are written by the component's own writers, with page numbers, bookmarks, clickable links and Bangla text kept. Locked PDFs ask for the password, and you can see what was read and preview the output before saving. `readDocument` and `writeDocument` are exported for use without the UI.",
+      "A file converter that works fully on your device. Drop PDF, Word (.docx), Markdown, HTML, TXT or CSV files (or paste text), pick what to turn them into, and download. Nothing is uploaded, so there is no MB limit and files stay private. Every file is read into one shared document model (headings, paragraphs with bold, italic, links and code, nested and task lists, tables, code blocks, quotes, pictures and page breaks), so any format can become any other. PDFs are read with pdf.js and rebuilt from the layout: headings from font size, lists from markers and indents, tables from aligned columns, two-column pages and side-by-side blocks in reading order, and repeated headers, footers, page numbers and slide decorations removed. Bangla PDFs come out right too: the real text that Chrome, Edge and Google Docs store with each letter cluster is used, and Bangla that a PDF stores with the wrong letters (as Word's Save as PDF does) is read from the page image with OCR, still on your device. PDF and Word files are written by the component's own writers, with page numbers, bookmarks, clickable links and Bangla text kept. Locked PDFs ask for the password, and you can see what was read and preview the output before saving. `readDocument` and `writeDocument` are exported for use without the UI.",
     sourcePath: "src/components/gallery/document-converter.tsx",
     extraSourcePaths: [
       "src/components/gallery/document-converter-engine.ts",
       "src/components/gallery/document-converter-pdf.ts",
+      "src/components/gallery/document-converter-actualtext.ts",
+      "src/components/gallery/document-converter-ocr.ts",
     ],
     usage: `import { DocumentConverter } from "@/components/gallery/document-converter";
 
@@ -1020,19 +1022,20 @@ const { blob, fileName } = await writeDocument(model, "md");`,
       { name: "initialTextName", type: "string", description: "File name for initialText, e.g. \"notes.md\". Guessed from the text if left out." },
       { name: "pdfWorkerSrc", type: "string", description: "Where pdf.js loads its worker from. Bundled by default." },
       { name: "pdfAssetsUrl", type: "string", default: "jsDelivr", description: "Where pdf.js loads font tables (cmaps/, standard_fonts/) from, for self-hosting." },
+      { name: "pdfOcr", type: "false | { workerPath?, corePath?, langPath? }", default: "jsDelivr", description: "Where Tesseract loads from when Bangla text in a PDF has to be read from the page image (about 5.5 MB the first time; the browser keeps it). false turns that off." },
       { name: "onConvert", type: "(file: ConvertedFile) => void", description: "Called after every download with { source, from, to, fileName, blob }." },
       { name: "className", type: "string", description: "Extra classes for the section." },
     ],
-    states: ["Empty", "Drag over", "Paste text open", "Reading with progress", "Ready", "Password needed", "Wrong password", "File too big (only with maxFileMB)", "Could not read", "Scanned PDF warning", "Preview: what was read", "Preview: output", "Converting", "Downloaded", "Several files / Download all"],
+    states: ["Empty", "Drag over", "Paste text open", "Reading with progress", "Reading Bangla with OCR", "Ready", "Password needed", "Wrong password", "File too big (only with maxFileMB)", "Could not read", "Scanned PDF warning", "Preview: what was read", "Preview: output", "Converting", "Downloaded", "Several files / Download all"],
     accessibility: [
       "The drop area has real Choose files and Paste text buttons, so nothing needs a mouse or drag and drop.",
       "Output formats are a fieldset of radio buttons with a legend, each with a visible focus ring.",
-      "Reading progress uses role=\"progressbar\" with the page count, and each file can be cancelled.",
+      "Reading progress uses role=\"progressbar\" with the page count (and says in words when OCR is running), and each file can be cancelled.",
       "Errors use role=\"alert\"; ready, saved and password messages are announced through a polite live region.",
       "The password field has a label, says when the password was wrong and gets the cursor back for the next try.",
       "The preview uses tabs with aria-selected, and pictures from the document keep their alt text.",
     ],
-    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called DocumentConverter: a file converter that runs fully in the browser, with no upload and no file size limit. Only dependency: pdfjs-dist for reading PDFs (its legacy build, so PDFs also open in older browsers).
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called DocumentConverter: a file converter that runs fully in the browser, with no upload and no file size limit. Dependencies: pdfjs-dist for reading PDFs (its legacy build, so PDFs also open in older browsers) and tesseract.js for Bangla that a PDF stores with the wrong letters.
 
 Formats: read and write PDF, Word (.docx), Markdown, HTML, TXT and CSV, so any format can become any other (PDF to Markdown, Markdown to PDF, Word to PDF and so on).
 
@@ -1041,11 +1044,12 @@ How: read every file into one shared document model: headings, paragraphs with b
 - HTML: use DOMParser, keep Google Docs bold / italic styles, lists, tables with colspan.
 - Word: unzip with DecompressionStream and read document.xml, styles, numbering, links, pictures and tables.
 - PDF: use pdf.js and rebuild the structure from the layout: lines from text positions, headings from font size, lists from markers and indents, tables from aligned columns, two-column pages and side-by-side blocks in reading order, remove repeated headers / footers / page numbers and slide decorations, join words split with a hyphen, keep links and pictures (encode them with my own PNG encoder so big files stay fast). Ask for the password on locked PDFs and warn about scanned pages.
+- Bangla in PDFs: use the ActualText that Chrome / Edge / Google Docs PDFs keep for each letter cluster (pdf.js skips it, so read the content stream myself). When a font's Bangla is clearly wrong (vowel signs with no letter, junk characters, no ি at all), draw those lines, read them with tesseract.js (Bangla + English) and put each word back where it sits, with a note to check names and figures.
 - Write PDF and Word with my own writers (no libraries): page numbers, bookmarks from headings, clickable links, tables that repeat their header row, pictures, and Bangla text drawn as images so it never turns into boxes.
 
 UI: drop zone with Choose files, Paste text and Try a sample (Markdown / PDF / Word), the output format as radio chips, page size A4 / Letter, a list of files with size, summary, progress and Cancel, per-file Download plus Download all as zip, and a preview with "What was read" and the output. Read big files one by one so memory stays low.
 
-Props: title, formats, defaultFormat, defaultPageSize, maxFileMB (empty = no limit), multiple, samples, initialText, initialTextName, pdfWorkerSrc, pdfAssetsUrl, onConvert(file), className. Container query layout, light and dark mode, labelled controls, role=alert for errors and a live region for status.`,
+Props: title, formats, defaultFormat, defaultPageSize, maxFileMB (empty = no limit), multiple, samples, initialText, initialTextName, pdfWorkerSrc, pdfAssetsUrl, pdfOcr, onConvert(file), className. Container query layout, light and dark mode, labelled controls, role=alert for errors and a live region for status.`,
   },
 ];
 

@@ -25,6 +25,7 @@ import {
   type DocImage,
   type DocModel,
   type Inline,
+  type OcrPaths,
   type TextRun,
   type WriteResult,
 } from "./document-converter-engine";
@@ -59,6 +60,11 @@ export interface DocumentConverterProps {
   pdfWorkerSrc?: string;
   /** Override where pdf.js loads font tables (cmaps/, standard_fonts/) from. */
   pdfAssetsUrl?: string;
+  /**
+   * Some PDFs store Bangla text with the wrong letters; it is then read from the page image with
+   * Tesseract, loaded from jsDelivr. Pass paths to self-host it, or false to turn it off.
+   */
+  pdfOcr?: false | OcrPaths;
   /** Called after every download. */
   onConvert?: (file: ConvertedFile) => void;
   className?: string;
@@ -86,7 +92,7 @@ interface Entry {
   id: string;
   file: File;
   status: Status;
-  progress: { done: number; total: number } | null;
+  progress: { done: number; total: number; label?: string } | null;
   password?: string;
   wrongPassword?: boolean;
   model?: DocModel;
@@ -362,6 +368,7 @@ export function DocumentConverter({
   initialTextName,
   pdfWorkerSrc,
   pdfAssetsUrl,
+  pdfOcr,
   onConvert,
   className,
 }: DocumentConverterProps) {
@@ -426,12 +433,12 @@ export function DocumentConverter({
           password: next.password,
           signal: controller.signal,
           assets: new Map([...assetsRef.current].map(([k, v]) => [k, v as Blob])),
-          pdf: { workerSrc: pdfWorkerSrc, assetsUrl: pdfAssetsUrl },
-          onProgress: (done, total) => {
+          pdf: { workerSrc: pdfWorkerSrc, assetsUrl: pdfAssetsUrl, ocr: pdfOcr },
+          onProgress: (done, total, label) => {
             const now = performance.now();
             if (now - lastPaint < 80 && done < total) return;
             lastPaint = now;
-            update(next.id, () => ({ progress: { done, total } }));
+            update(next.id, () => ({ progress: { done, total, label } }));
           },
         });
         if (controller.signal.aborted) return;
@@ -456,7 +463,7 @@ export function DocumentConverter({
       }
     };
     void run();
-  }, [entries, pdfAssetsUrl, pdfWorkerSrc, update]);
+  }, [entries, pdfAssetsUrl, pdfOcr, pdfWorkerSrc, update]);
 
   const addFiles = useCallback(
     (files: File[]) => {
@@ -888,7 +895,9 @@ export function DocumentConverter({
                       {entry.status === "reading" && (
                         <>
                           {" · "}
-                          {entry.progress ? `Reading page ${entry.progress.done.toLocaleString("en-US")} of ${entry.progress.total.toLocaleString("en-US")}…` : "Reading…"}
+                          {entry.progress
+                            ? (entry.progress.label ?? `Reading page ${entry.progress.done.toLocaleString("en-US")} of ${entry.progress.total.toLocaleString("en-US")}…`)
+                            : "Reading…"}
                         </>
                       )}
                     </p>
@@ -949,6 +958,7 @@ export function DocumentConverter({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct ?? undefined}
+                    aria-valuetext={entry.progress?.label}
                     className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
                   >
                     <div

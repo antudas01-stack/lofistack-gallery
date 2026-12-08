@@ -32,6 +32,8 @@ import {
   type TextRun,
   type WriteOptions,
 } from "./document-converter-engine";
+import { RawPdf } from "./document-converter-actualtext";
+import { banglaBroken, countBangla, readBrokenText, type BanglaStats, type OcrPage } from "./document-converter-ocr";
 
 /* ═════════════════════════════ reading ═════════════════════════════ */
 
@@ -46,6 +48,8 @@ interface Glyph {
   mono: boolean;
   s?: boolean;
   href?: string;
+  /** pdf.js font id, to find text in a font whose character map is broken. */
+  font?: string;
 }
 
 interface Seg {
@@ -101,6 +105,56 @@ interface RawItem {
   transform: number[];
   width: number;
   fontName: string;
+  /** Marked-content markers ("beginMarkedContentProps", "endMarkedContent"…) have a type instead of text. */
+  type?: string;
+  tag?: string;
+}
+
+/**
+ * Text items inside a marked-content section with ActualText (Chrome, Edge and Google Docs wrap
+ * every Bangla cluster that way): the first item gets the real text and the end of the section,
+ * the others become empty.
+ */
+async function actualTextOf(page: PDFPageProxy, items: RawItem[], source: RawPdf, endOf: (item: RawItem) => number): Promise<Map<RawItem, { text: string; x1: number }>> {
+  const actual = new Map<RawItem, { text: string; x1: number }>();
+  const begins = items.filter((it) => it.type === "beginMarkedContentProps" || it.type === "beginMarkedContent");
+  if (!page.ref || !begins.some((it) => it.tag === "Span")) return actual;
+  const sections = await source.pageMarkedContent(page.ref);
+  // Both lists come from the same operators in the same order; if they differ, something (a form
+  // XObject, an unreadable stream) is in the way and nothing is replaced.
+  if (!sections || sections.length !== begins.length || !sections.some((t) => t !== null)) return actual;
+  const stack: (string | null)[] = [];
+  let depth = -1;
+  let text = "";
+  let owner: RawItem | null = null;
+  let k = 0;
+  for (const it of items) {
+    if (it.type === "beginMarkedContentProps" || it.type === "beginMarkedContent") {
+      const real = sections[k++];
+      stack.push(real);
+      // The outermost ActualText replaces everything inside it.
+      if (depth < 0 && real !== null) {
+        depth = stack.length;
+        text = real;
+        owner = null;
+      }
+    } else if (it.type === "endMarkedContent") {
+      if (stack.length === depth) depth = -1;
+      stack.pop();
+    } else if (depth >= 0 && typeof it.str === "string" && it.str.trim()) {
+      // Spaces (pdf.js adds them for gaps) stay as they are.
+      const x1 = endOf(it);
+      const held = owner ? actual.get(owner) : undefined;
+      if (owner && held) {
+        held.x1 = Math.max(held.x1, x1);
+        actual.set(it, { text: "", x1 });
+      } else {
+        owner = it;
+        actual.set(it, { text, x1 });
+      }
+    }
+  }
+  return actual;
 }
 
 // The legacy build carries polyfills (e.g. Uint8Array.prototype.toHex), so PDFs also open in
@@ -133,6 +187,8 @@ function unspace(text: string): string {
   const core = text.trim();
   const tokens = core.split(" ");
   if (tokens.length < 3 || tokens.length > 14) return text;
+  // Indic scripts have many real one-letter words (Bangla ও, এ, কি…); spaced-out headings there are rare.
+  if (/[\u0900-\u0dff]/.test(core)) return text;
   if (!tokens.every((t) => /^[\p{L}\p{N}&'’.-]{1,2}$/u.test(t))) return text;
   if (tokens.filter((t) => t.length === 1).length < tokens.length * 0.7) return text;
   return text.replace(core, tokens.join(""));
@@ -401,11 +457,12 @@ function findSideZones(rows: Row[]): Zone[] {
 
 interface PageResult {
   units: Unit[];
+  glyphs: Glyph[];
   chars: number;
   rotated: number;
 }
 
-interface FontInfo {
+interface FontInfo extends BanglaStats {
   b: boolean;
   i: boolean;
   mono: boolean;
@@ -422,11 +479,13 @@ async function readPage(
   fonts: Map<string, FontInfo>,
   shared: Map<string, DocImage | null>,
   photos: PhotoQueue,
+  source: RawPdf,
 ): Promise<PageResult> {
   const viewport = page.getViewport({ scale: 1 });
   const { Util, OPS } = pdfjs;
   const ops = await page.getOperatorList();
-  const content = await page.getTextContent();
+  // Marked-content markers come along so ActualText can be matched to the text items.
+  const content = await page.getTextContent({ includeMarkedContent: true });
   const annotations = await page.getAnnotations().catch(() => []);
 
   const links: { x0: number; y0: number; x1: number; y1: number; url: string }[] = [];
@@ -441,7 +500,7 @@ async function readPage(
   const fontOf = (name: string) => {
     let info = fonts.get(name);
     if (!info) {
-      info = { b: false, i: false, mono: content.styles[name]?.fontFamily === "monospace", sym: false, visual: false };
+      info = { b: false, i: false, mono: content.styles[name]?.fontFamily === "monospace", sym: false, visual: false, bn: 0, bad: 0, ikar: 0 };
       try {
         if (page.commonObjs.has(name)) {
           const font = page.commonObjs.get(name) as { bold?: boolean; black?: boolean; italic?: boolean; fallbackName?: string; name?: string; isType3Font?: boolean };
@@ -449,8 +508,8 @@ async function readPage(
           const fontName = (font.name ?? "").replace(/^[A-Z]{6}\+/, "");
           const cjk = /gothic|mincho|ming|song|hei|kai|batang|gulim|dotum|meiryo|hiragino|yu(goth|min)|cjk/i.test(fontName);
           info = {
+            ...info,
             sym: /dingbat|wingding|webding/i.test(fontName),
-            visual: false,
             b: !!(font.bold || font.black) || /bold|black|heavy|demi|[-,]bd?$|cmbx|cmssbx|cmb\d/i.test(fontName),
             i: !!font.italic || /italic|oblique|kursiv|[-,]it$|[-,]ital|cmti|cmsl|cmssi/i.test(fontName),
             // Type 3 fonts often have equal widths, which pdf.js reports as monospace; trust only the name there.
@@ -521,10 +580,16 @@ async function readPage(
   const glyphs: Glyph[] = [];
   let rotated = 0;
   let chars = 0;
+  // Last piece of text per font, so a word split over two pieces is checked as one.
+  const tails = new Map<string, { x: number; y: number; text: string }>();
   const items = content.items as unknown as RawItem[];
+  const actual = await actualTextOf(page, items, source, (item) => {
+    const m = Util.transform(viewport.transform, item.transform);
+    return m[4] + item.width * (viewport.scale || 1);
+  });
   for (const raw of items) {
     // A piece that starts with a Bengali vowel sign means the font stores them in drawn order.
-    if (typeof raw.str === "string" && BN_DRAWN.test(raw.str.split("\u0000").join(""))) fontOf(raw.fontName).visual = true;
+    if (typeof raw.str === "string" && !actual.has(raw) && BN_DRAWN.test(raw.str.split("\u0000").join(""))) fontOf(raw.fontName).visual = true;
   }
   for (const raw of items) {
     if (typeof raw.str !== "string" || !raw.str) continue;
@@ -536,20 +601,24 @@ async function readPage(
     const size = Math.hypot(m[2], m[3]);
     if (size < 1) continue;
     const font = fontOf(raw.fontName);
-    let text = cleanText(raw.str);
+    const real = actual.get(raw);
+    let text = cleanText(real ? real.text : raw.str);
     // Spaces are worked out from the gaps; a space item can be as wide as a whole table column.
     if (!text.trim()) continue;
     if (font.sym && text.trim().length === 1) text = SYMBOL_MARKS[text.trim()] ?? "•";
-    else if (!font.mono) text = unspace(font.visual ? logicalOrder(text) : text);
+    else if (!font.mono) text = unspace(font.visual && !real ? logicalOrder(text) : text);
     const x = m[4];
     const y = m[5];
-    const w = raw.width * (viewport.scale || 1);
+    const w = Math.max(raw.width * (viewport.scale || 1), real ? real.x1 - x : 0);
     chars += text.trim().length;
+    const tail = tails.get(raw.fontName);
+    countBangla(font, text, tail && Math.abs(tail.y - y) < size * 0.3 && Math.abs(x - tail.x) < size * 0.4 ? tail.text : " ");
+    tails.set(raw.fontName, { x: x + w, y, text });
     const cy = y - size * 0.35;
     const hits = links.filter((l) => cy >= l.y0 && cy <= l.y1 && l.x1 > x && l.x0 < x + w);
     const strikes = hlines.filter((h) => h.y1 - h.y0 <= 1.6 && (h.y0 + h.y1) / 2 > y - size * 0.5 && (h.y0 + h.y1) / 2 < y - size * 0.12 && h.x1 > x && h.x0 < x + w);
     if (!hits.length && !strikes.length) {
-      glyphs.push({ x, y, w, size, text, b: font.b, i: font.i, mono: font.mono });
+      glyphs.push({ x, y, w, size, text, b: font.b, i: font.i, mono: font.mono, font: raw.fontName });
       continue;
     }
     // Part of this text is a link or struck through: guess where each character sits and split it.
@@ -571,7 +640,7 @@ async function readPage(
         piece.text += letters[k];
         piece.w += cw;
       } else {
-        const next: Glyph = { x: cx, y, w: cw, size, text: letters[k], b: font.b, i: font.i, mono: font.mono };
+        const next: Glyph = { x: cx, y, w: cw, size, text: letters[k], b: font.b, i: font.i, mono: font.mono, font: raw.fontName };
         if (href) next.href = href;
         if (s) next.s = true;
         pieces.push(next);
@@ -714,7 +783,7 @@ async function readPage(
       from = to;
     }
   }
-  return { units, chars, rotated };
+  return { units, glyphs, chars, rotated };
 }
 
 function pageObject(page: PDFPageProxy, key: string): Promise<unknown> {
@@ -1340,20 +1409,53 @@ export async function readPdf(bytes: Bytes, options: ReadOptions): Promise<{ tit
     const fonts = new Map<string, FontInfo>();
     const shared = new Map<string, DocImage | null>();
     const photos = new PhotoQueue();
+    const source = new RawPdf(bytes);
     const pages: Unit[][] = [];
+    const pageGlyphs: Glyph[][] = [];
     const scanned: number[] = [];
     let rotated = 0;
     for (let n = 1; n <= doc.numPages; n++) {
       if (options.signal?.aborted) throw new ConvertError("Cancelled.", "cancelled");
       const page = await doc.getPage(n);
-      const result = await readPage(page, pdfjs, n, fonts, shared, photos);
+      const result = await readPage(page, pdfjs, n, fonts, shared, photos, source);
       if (result.chars < 5) scanned.push(n);
       rotated += result.rotated;
       pages.push(result.units);
+      pageGlyphs.push(result.glyphs);
       page.cleanup();
       options.onProgress?.(n, doc.numPages);
     }
     await photos.done();
+
+    // Bangla text the PDF stores with the wrong letters is read again from the page image.
+    const broken = new Set([...fonts].filter(([, info]) => banglaBroken(info)).map(([name]) => name));
+    if (broken.size) {
+      const jobs: OcrPage[] = pageGlyphs
+        .map((glyphs, k) => ({ n: k + 1, glyphs, broken: new Set<Glyph>(glyphs.filter((g) => g.font && broken.has(g.font))) }))
+        .filter((job) => job.broken.size);
+      const where = jobs.length === doc.numPages ? "" : ` on page${jobs.length > 1 ? "s" : ""} ${shortList(jobs.map((j) => j.n))}`;
+      const cause = `The Bangla text${where} is stored with the wrong letters inside this PDF (the program that made it saved a broken character map)`;
+      if (options.pdf?.ocr === false) warnings.push(`${cause}, so it may come out garbled. Turn OCR on to read it from the page image instead.`);
+      else {
+        try {
+          await readBrokenText(doc, jobs, options);
+          warnings.push(`${cause}, so it was read from the page image instead (OCR). OCR can get a letter or number wrong, so check names and figures.`);
+        } catch (error) {
+          if (options.signal?.aborted || (error instanceof ConvertError && error.code === "cancelled")) throw new ConvertError("Cancelled.", "cancelled");
+          warnings.push(`${cause}, and the text reader (OCR) could not run (it loads from the internet the first time), so it may come out garbled.`);
+        }
+        // Pieces whose text moved into a neighbour are empty now.
+        for (const units of pages) {
+          for (const u of units) {
+            if (u.kind !== "line") continue;
+            for (const seg of u.line.segs) seg.glyphs = seg.glyphs.filter((g) => g.text);
+            u.line.segs = u.line.segs.filter((seg) => seg.glyphs.length);
+          }
+          const kept = units.filter((u) => u.kind !== "line" || u.line.segs.length);
+          units.splice(0, units.length, ...kept);
+        }
+      }
+    }
     const clean = removeRunningLines(pages);
     const all = clean.flat();
 
