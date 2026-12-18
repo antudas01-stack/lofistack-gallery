@@ -1,5 +1,6 @@
 // Temporary: shows what this server gets back from bajus.org. Removed after the check.
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export async function GET() {
   const started = Date.now();
