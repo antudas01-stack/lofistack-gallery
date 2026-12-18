@@ -1242,6 +1242,108 @@ Planner: export a pure function planLeave({ year, holidays, weekend, leaveDays, 
 
 UI: leave days stepper, weekly days off toggles (Friday and Saturday by default), plan style, a hill districts switch. A summary: X leave days → Y days off. The year as a real table, months by days 1-31: holidays, weekends, leave to take, your own leave, a gold line under each break, faded past days. Tap a working day to mark your leave, tap a suggested day to drop it. A breaks table with dates, days off, leave dates and holidays, and Skip on each. Download an .ics calendar and copy the plan as text. Light and dark mode, container queries, sticky month column, sideways scroll on phones, labels for every cell.`,
   },
+  {
+    slug: "cash-out-charge",
+    name: "Cash-out Charge Calculator",
+    type: "card",
+    week: 11,
+    addedOn: "2026-12-18",
+    summary: "How much to send on bKash, Nagad, Rocket or Upay so they get the full amount in hand after cashing out, side by side, with the cheapest marked.",
+    description:
+      "Sending money home \"khoroch shoho\" (charge included) usually means guessing the cash-out charge. Type what the other person should get in hand and each wallet's card shows exactly what to send: the amount plus that wallet's cash-out charge, rounded up to whole taka, with the paisa left in their wallet. Switch to \"I'm sending\" for the other way round: the most they can cash out of what you send. Every card has its own way of cashing out (agent, bKash Priyo Agent, Nagad app or *167#, bKash, DBBL or UCB ATM), the cheapest card is marked, and the others say how much more they cost. Limits the wallets publish are flagged: cash-out starts at ৳50 (৳500 at a UCB ATM), Upay allows ৳30,000 a cash-out, and the Priyo and Upay discounted rates cover ৳50,000 and ৳30,000 a month. The amount box takes English or Bangla digits, and each card copies a ready message in Bangla or English (\"বিকাশ-এ খরচসহ ৫,০৯৩ টাকা পাঠালাম…\"). Charges are the ones each wallet publishes on its own website, checked 18 Dec 2026: bKash ৳18.50 per thousand at agents, ৳13.95 at Priyo Agents, ৳14.90 at ATMs; Nagad ৳12.99 with the app, ৳15 with *167#; Rocket 1.67% at agents, 0.9% at DBBL ATMs; Upay 1.199% at agents, 0.8% at UCB ATMs. Pass `providers` to update them. `sendFor`, `receiveFor`, `quoteAll` and `PROVIDERS` are exported for use without the UI.",
+    sourcePath: "src/components/gallery/cash-out-charge.tsx",
+    extraSourcePaths: ["src/components/gallery/cash-out-charge-rates.ts"],
+    usage: `import { CashOutCalculator, sendFor } from "@/components/gallery/cash-out-charge";
+
+<CashOutCalculator
+  defaultMode="receive" // or "send"
+  defaultAmount={5000}
+  defaultMethods={{ bkash: "priyo", upay: "atm" }}
+  messageLanguage="bn"
+  onChange={(r) => console.log(r.best, r.quotes.map((q) => q.send))}
+/>
+
+sendFor(5000, 18.5); // { send: 5093, receive: 5000, charge: 92.5, spare: 0.5 }`,
+    props: [
+      { name: "defaultMode", type: `"receive" | "send"`, default: `"receive"`, description: "receive: the amount is what they should get in hand. send: the amount is what you send." },
+      { name: "defaultAmount", type: "number", default: "5000", description: "Amount at the start, in taka." },
+      { name: "defaultMethods", type: "Partial<Record<ProviderId, string>>", default: "{}", description: "How each wallet is cashed out at first: agent, priyo, atm, app or ussd. Each defaults to an ordinary agent." },
+      { name: "providers", type: "Provider[]", default: "PROVIDERS", description: "Wallets and charges to compare. Defaults to bKash, Nagad, Rocket and Upay as published on 18 Dec 2026." },
+      { name: "quickAmounts", type: "number[]", default: "[1000, 2000, 5000, 10000, 20000]", description: "Amount chips." },
+      { name: "messageLanguage", type: `"bn" | "en"`, default: `"bn"`, description: "Language of the message each card copies." },
+      { name: "onChange", type: "(result: CashOutResult) => void", description: "Called with { mode, amount, quotes, best } on every change." },
+      { name: "title", type: "string", default: `"Cash-out charge"`, description: "Heading." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["They get in hand → send", "I'm sending → they get", "Cheapest marked, others show how much more", "Agent, Priyo Agent, app, *167# or ATM per wallet", "Paisa left in the wallet", "Under the ৳50 (or ৳500 ATM) minimum", "Over a cash-out or monthly limit", "Bangla digits typed", "Empty or unreadable amount", "Copied (Bangla or English)"],
+    accessibility: [
+      "What the amount means and the message language are radio groups.",
+      "The amount field is labelled, takes English or Bangla digits, and is marked invalid with a written hint when it can't be read.",
+      "Each wallet is an article named by its heading, with a labelled select for how it is cashed out.",
+      "The cheapest is said in words (a badge and the summary), not only by colour.",
+      "The summary is a polite live region, so a new answer is read out.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 card called CashOutCalculator for Bangladesh, with no dependencies. People send money home "khoroch shoho": enough that the other person gets the full amount after the cash-out charge.
+
+Charges, as each wallet publishes them (checked 18 Dec 2026): bKash ৳18.50 per 1,000 at agents, ৳13.95 at Priyo Agents (up to ৳50,000 a month), ৳14.90 at ATMs; Nagad ৳12.99 with the app, ৳15 with *167#; Rocket 1.67% at agents, 0.9% at DBBL ATMs; Upay 1.199% at agents (discounted up to ৳30,000 a month, ৳30,000 a cash-out), 0.8% at UCB ATMs (৳500 minimum). Cash-out starts at ৳50.
+
+Two ways: they get X → send X + charge, rounded up to whole taka; I send S → the most whole taka whose charge still fits. One card per wallet with a select for how it is cashed out, the amount to send (or get), the charge, paisa left in the wallet, limit warnings, and how much more it costs than the cheapest, which is marked. Amount field with English or Bangla digits and quick chips. Copy a message in Bangla or English. Link each wallet's charge page. Serif numbers, light and dark mode, container queries, radio groups, a live summary. Export the maths.`,
+  },
+  {
+    slug: "biye-budget",
+    name: "Biye Budget Planner",
+    type: "form",
+    week: 11,
+    addedOn: "2026-12-18",
+    summary: "One wedding budget in: every program planned with guests to invite, the usual Bangladeshi items, gold at today's BAJUS rate, and an estimate for the client.",
+    description:
+      "A wedding planner's form for Bangladesh that starts from the only thing the client gives: the total budget. Pick Muslim or Hindu and the programs. Muslim weddings start with Biye (bride's side) and Bou-bhat / Walima, the reception (groom's side), with Gaye Holud, Akd / engagement and Mehendi night to add; Hindu weddings have Ashirbad, Gaye Holud, Rong khela (colour fest) and Biye on the bride's side and Bou-bhat on the groom's. Any other program can be added by name. The planner first sets aside the bride's gold, a share of the budget priced at today's BAJUS rate (read live through the same /api/gold-price route as the Gold Price Calculator, with the 8% minimum making charge), and shows exactly how much gold that buys in bhori, ana and roti. A buffer for surprises is kept back. The rest is shared between the programs; each program's food share and food cost a guest give the number of guests to invite, and what is left is split over the items Bangladeshi families pay for: community centre, stage and gate, lighting, photos and video, the bride's saree and makeup, kazi and kabin, invitation cards, holud dala and kula, dhak and DJ, purohit and puja items, chhadnatala, benarasi and shakha-pola, and more, each in English and Bangla. Change a program's share or food rate, or switch items off, and everything is worked out again; the total always equals the budget. It shows what the bride's and groom's sides each hold, then makes an estimated invoice for the client (estimate number, date, valid until, each program with its guests and items, the gold, the buffer, the total in figures and words) to print, save as PDF or copy as text. `planBudget`, `planToHtml` and `planToText` are exported for use without the UI.",
+    sourcePath: "src/components/gallery/biye-budget.tsx",
+    extraSourcePaths: ["src/components/gallery/biye-budget-plan.ts", "src/components/gallery/gold-price-bajus.ts"],
+    usage: `import { BiyeBudget } from "@/components/gallery/biye-budget";
+
+<BiyeBudget
+  defaultTradition="hindu" // or "muslim"
+  defaultBudget={500000}
+  defaultGoldPercent={25}
+  goldRateUrl="/api/gold-price" // today's BAJUS rate (see Gold Price Calculator)
+  preparedBy="Shapla Wedding Planners"
+  client="Rehana Akter"
+  onChange={(plan) => console.log(plan.programs.map((p) => p.guests), plan.gold.bought?.weight)}
+/>`,
+    props: [
+      { name: "defaultTradition", type: `"muslim" | "hindu"`, default: `"muslim"`, description: "Which programs and items it starts with." },
+      { name: "defaultBudget", type: "number", default: "500000", description: "The client's total budget, in taka." },
+      { name: "defaultPrograms", type: "string[]", description: "Program ids picked at first (holud, akd, mehendi, biye, boubhat; ashirbad, holud, colour, biye, boubhat). Defaults to the main ones." },
+      { name: "programs", type: "Partial<Record<Tradition, ProgramTemplate[]>>", description: "Your own programs, items, shares and food rates for a tradition." },
+      { name: "defaultGoldPercent", type: "number", default: "25", description: "Share of the budget for the bride's gold." },
+      { name: "defaultPurity", type: `"22k" | "21k" | "18k" | "traditional"`, default: `"22k"`, description: "Gold purity." },
+      { name: "defaultMaking", type: "number", default: "8", description: "Making charge on the gold, in percent (BAJUS minimum 8)." },
+      { name: "defaultBufferPercent", type: "number", default: "5", description: "Share kept back for surprises." },
+      { name: "goldRates", type: "MetalRates", description: "Fixed gold rates. Nothing is fetched." },
+      { name: "goldRateUrl", type: "string", default: `"/api/gold-price"`, description: "Where today's BAJUS rate is read." },
+      { name: "preparedBy / client / couple / weddingDate", type: "string", description: "Filled into the estimate. All can be typed in the form too." },
+      { name: "validDays", type: "number", default: "15", description: "How long the estimate holds." },
+      { name: "onChange", type: "(plan: BudgetPlan) => void", description: "Called with the whole plan: programs, guests, items, gold, buffer, sides." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["Muslim: Biye and Bou-bhat", "Hindu: five programs", "Extra programs added or removed", "Program share or food rate changed", "Item switched off", "Gold loading / live BAJUS / last known rate", "No gold", "Making charge under 8%", "Budget too small for the guests", "Bride's and groom's side totals", "Estimate: print, save as PDF, copy"],
+    accessibility: [
+      "Tradition, gold purity and buffer are radio groups; programs are toggle buttons with aria-pressed.",
+      "Every field is labelled: the budget, each program's share slider and food rate, and each item's checkbox.",
+      "Each program is an article named by its heading, with its guests and total in text.",
+      "The money bar has a text label with every part, and a written legend.",
+      "The gold rate line is a status region; warnings (making charge, too few guests) are role=alert.",
+      "The estimate is a titled iframe holding a plain HTML document, so it reads and prints on its own.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 form called BiyeBudget for Bangladeshi weddings. The client gives only a total budget; the form plans the whole wedding.
+
+Programs: Muslim = Biye (bride's side) and Bou-bhat / Walima reception (groom's side), with Gaye Holud, Akd and Mehendi to add. Hindu = Ashirbad, Gaye Holud, Rong khela (colour fest), Biye (bride's side) and Bou-bhat (groom's side). Let the user add any other program.
+
+Plan: set aside a share for the bride's gold, priced at today's BAJUS rate from /api/gold-price (8% making), and show how much it buys in bhori-ana-roti. Keep a buffer. Share the rest between the programs; in each, food share ÷ food cost a guest = guests to invite, and split the rest over the usual Bangladeshi items (venue, stage, lighting, photos, bridal outfit and makeup, kazi, cards, holud dala, purohit, chhadnatala…), in English and Bangla. Shares, food rates and items can be changed; the total always equals the budget. Show the bride's and groom's side totals.
+
+Output an estimated invoice for the client: number, date, valid until, programs with guests and items, gold, buffer, total in words; print, save as PDF, copy as text. Light and dark mode, labelled fields. Export the plan maths.`,
+  },
 ];
 
 export function getComponent(slug: string) {

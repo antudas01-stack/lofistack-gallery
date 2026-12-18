@@ -29,6 +29,8 @@ import {
 import { QrStudioCard, QrStudioPlayground, QrStudioStates } from "./qr-studio-demo";
 import { GoldPriceCard, GoldPricePlayground, GoldPriceStates } from "./gold-price-demo";
 import { LeavePlannerCard, LeavePlannerPlayground, LeavePlannerStates } from "./leave-planner-demo";
+import { CashOutChargeCard, CashOutChargePlayground, CashOutChargeStates } from "./cash-out-charge-demo";
+import { BiyeBudgetCard, BiyeBudgetPlayground, BiyeBudgetStates } from "./biye-budget-demo";
 import { GhostSnakeCard, GhostSnakePlayground, GhostSnakeStates } from "./ghost-snake-demo";
 import { CommandPaletteCard, CommandPalettePlayground, CommandPaletteStates } from "./command-palette-demo";
 import { ReceiptCardCard, ReceiptCardPlayground, ReceiptCardStates } from "./receipt-card-demo";
@@ -81,6 +83,8 @@ const DEMOS: Record<string, Record<DemoView, ComponentType>> = {
   "qr-studio": { playground: QrStudioPlayground, states: QrStudioStates, card: QrStudioCard },
   "gold-price": { playground: GoldPricePlayground, states: GoldPriceStates, card: GoldPriceCard },
   "leave-planner": { playground: LeavePlannerPlayground, states: LeavePlannerStates, card: LeavePlannerCard },
+  "cash-out-charge": { playground: CashOutChargePlayground, states: CashOutChargeStates, card: CashOutChargeCard },
+  "biye-budget": { playground: BiyeBudgetPlayground, states: BiyeBudgetStates, card: BiyeBudgetCard },
 };
 
 /** Client-side lookup so server pages can render a demo by slug. */
