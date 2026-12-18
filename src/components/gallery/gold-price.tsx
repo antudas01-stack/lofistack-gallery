@@ -516,7 +516,7 @@ export function GoldPriceCalculator({
   const status: RateStatus = fixedRates
     ? "fixed"
     : fetched
-      ? fetched.source === "bajus"
+      ? fetched.source !== "saved"
         ? "live"
         : "saved"
       : offline || failed
@@ -537,7 +537,7 @@ export function GoldPriceCalculator({
       if (!response.ok || !isMetalRates(data)) throw new Error("Rate not available");
       setFetched(data);
       setFailed(false);
-      if (rememberRates && data.source === "bajus") writeStore(data);
+      if (rememberRates && data.source !== "saved") writeStore(data);
     } catch {
       // Keep whatever rate is showing and say it couldn't be checked.
       setFetched(null);
@@ -624,10 +624,16 @@ export function GoldPriceCalculator({
   const shopRate = shopRates[shopKey(purity)];
   const effective = rates?.effectiveDate ?? null;
   const ageDays = effective && today ? daysBetween(effective, today) : null;
-  const change =
-    previous && rates && !fixedRates && !shopRate
-      ? bhoriRate(rates[metal][purity]) - bhoriRate(previous[metal][purity])
-      : 0;
+  // Prefer the source's own change since the previous BAJUS rate; else compare with the last
+  // rate seen on this device.
+  const sourceChange = rates && !fixedRates && !shopRate ? (rates.bhoriChange?.[metal]?.[purity] ?? null) : null;
+  const seenChange =
+    previous && rates && !fixedRates && !shopRate ? bhoriRate(rates[metal][purity]) - bhoriRate(previous[metal][purity]) : 0;
+  const change = sourceChange ?? seenChange;
+  const changeSince =
+    sourceChange !== null
+      ? "since the previous BAJUS rate"
+      : `since the last rate you saw${previous?.effectiveDate ? ` (${dayLabel(previous.effectiveDate)})` : ""}`;
 
   const rateLine = (() => {
     if (shopRate) return `Using your shop's rate for ${PURITY_SHORT[purity]} ${metalName}: ${taka(shopRate)} a bhori.`;
@@ -641,7 +647,8 @@ export function GoldPriceCalculator({
     const age =
       ageDays === null ? "" : ageDays <= 0 ? " · changed today" : ageDays === 1 ? " · unchanged since yesterday" : ` · unchanged for ${ageDays} days`;
     const checked = fetched ? ` · checked ${new Date(fetched.checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "";
-    return `Today's BAJUS rate ${when}${age}${checked}`;
+    const via = rates.source === "bajus.info" ? " · via bajus.info" : "";
+    return `Today's BAJUS rate ${when}${via}${age}${checked}`;
   })();
 
   const copyText = (() => {
@@ -852,10 +859,9 @@ export function GoldPriceCalculator({
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
         <span>
-          {change !== 0 && previous ? (
+          {change !== 0 ? (
             <span className={change > 0 ? "font-medium text-rose-600 dark:text-rose-400" : "font-medium text-emerald-700 dark:text-emerald-400"}>
-              {change > 0 ? "▲" : "▼"} {taka(Math.abs(change))} a bhori since the last rate you saw
-              {previous.effectiveDate ? ` (${dayLabel(previous.effectiveDate)})` : ""}
+              {change > 0 ? "▲" : "▼"} {taka(Math.abs(change))} a bhori {changeSince}
             </span>
           ) : (
             "VAT is already in the BAJUS rate."

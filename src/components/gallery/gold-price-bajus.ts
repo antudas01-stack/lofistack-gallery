@@ -4,8 +4,9 @@
  * the component share it.
  *
  * BAJUS (Bangladesh Jewellers Association) publishes one price per gram for each purity at
- * https://www.bajus.org/gold-price and changes it often, sometimes twice a day. The rate
- * already includes VAT. Rules from the BAJUS notice of 10 December 2026: making charge
+ * https://www.bajus.org/gold-price and changes it often, sometimes twice a day. Its firewall
+ * turns away many cloud servers, so bajus.info (which copies every BAJUS notice) is read
+ * when bajus.org can't be. The rate already includes VAT. Rules from the BAJUS notice of 10 December 2026: making charge
  * depends on the design but is at least 8%, VAT may not be charged on top, and old
  * jewellery bought from the same shop loses 9% when exchanged or 15% when sold back,
  * counted on the gold value only (no making charge, no stones).
@@ -36,10 +37,15 @@ export interface MetalRates {
   notice: string | null;
   /** When the rate was read from BAJUS (ISO time). */
   checkedAt: string;
-  /** "bajus" when read live; "saved" when it is the last rate known to this code. */
-  source: "bajus" | "saved";
+  /**
+   * "bajus": read from bajus.org. "bajus.info": read from bajus.info, which copies the BAJUS
+   * notices (used when bajus.org can't be reached). "saved": the last rate known to this code.
+   */
+  source: "bajus" | "bajus.info" | "saved";
   /** Link to the BAJUS notice PDF, when found. */
   pdf: string | null;
+  /** Change a bhori since the previous BAJUS rate, when the source gives it. */
+  bhoriChange?: { gold: Partial<Record<Purity, number>>; silver: Partial<Record<Purity, number>> } | null;
 }
 
 /** The rate in force when this file was written (BAJUS notice 11 Dec 2026, version 2). */
@@ -127,15 +133,76 @@ export function parseBajusPage(html: string, checkedAt = new Date().toISOString(
   };
 }
 
-/** Fetches and reads the live BAJUS rate. Throws when the page can't be read. */
-export async function fetchBajusRates(init?: RequestInit): Promise<MetalRates> {
-  const response = await fetch(BAJUS_URL, {
-    ...init,
+export const MIRROR_URL = "https://bajus.info/";
+
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MIRROR_KARAT: Record<string, Purity> = { "22": "22k", "21": "21k", "18": "18k", trad: "traditional" };
+const toNumber = (text: string) => Number(text.replace(/,/g, ""));
+
+/**
+ * Reads bajus.info, a site that copies every BAJUS notice. Its price tables carry the rates
+ * as attributes: <tr data-metal="gold" data-karat="22" data-bhori="206,803" data-gram="17,730"
+ * data-chg="-2,624">. HTML comments are dropped first (the page keeps old test figures in them).
+ */
+export function parseMirrorPage(html: string, checkedAt = new Date().toISOString()): MetalRates {
+  const page = html.replace(/<!--[\s\S]*?-->/g, " ");
+  const gold = {} as GramRates;
+  const silver = {} as GramRates;
+  const change: NonNullable<MetalRates["bhoriChange"]> = { gold: {}, silver: {} };
+  for (const tag of page.match(/<tr\b[^>]*data-metal=[^>]*>/gi) ?? []) {
+    const attr = (name: string) => tag.match(new RegExp(`data-${name}="([^"]*)"`, "i"))?.[1];
+    const metal = attr("metal")?.toLowerCase();
+    const purity = MIRROR_KARAT[attr("karat")?.toLowerCase() ?? ""];
+    const gram = toNumber(attr("gram") ?? "");
+    if ((metal !== "gold" && metal !== "silver") || !purity) continue;
+    const rates = metal === "gold" ? gold : silver;
+    if (rates[purity] !== undefined || !Number.isFinite(gram)) continue;
+    rates[purity] = gram;
+    const chg = toNumber(attr("chg") ?? "");
+    if (attr("chg") && Number.isFinite(chg)) change[metal][purity] = chg;
+  }
+  for (const [metal, rates] of [["gold", gold], ["silver", silver]] as const) {
+    const [min, max] = metal === "gold" ? [1000, 200000] : [20, 5000];
+    for (const purity of PURITIES) {
+      const value = rates[purity];
+      if (value === undefined || !(value >= min && value <= max)) throw new Error(`bajus.info: no ${purity} ${metal} price`);
+    }
+  }
+  if (!(gold["22k"] > gold["21k"] && gold["21k"] > gold["18k"] && gold["18k"] > gold.traditional)) {
+    throw new Error("bajus.info: gold prices out of order");
+  }
+
+  const text = page.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const date = text.match(/Effective from (\d{1,2}) ([A-Za-z]+) (\d{4})/);
+  const month = date ? MONTH_NAMES.indexOf(date[2].toLowerCase()) : -1;
+  const effectiveDate = date && month >= 0 ? `${date[3]}-${String(month + 1).padStart(2, "0")}-${date[1].padStart(2, "0")}` : null;
+
+  return { gold, silver, effectiveDate, notice: effectiveDate, checkedAt, source: "bajus.info", pdf: null, bhoriChange: change };
+}
+
+async function readPage(url: string) {
+  const response = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; GoldPriceCalculator/1.0)", Accept: "text/html" },
     signal: AbortSignal.timeout(10000),
   });
-  if (!response.ok) throw new Error(`BAJUS answered ${response.status}`);
-  return parseBajusPage(await response.text());
+  if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+  return response.text();
+}
+
+/**
+ * Reads today's BAJUS rate: from bajus.org first, then from bajus.info when bajus.org can't
+ * be read (its firewall turns away many cloud servers). Throws when neither works.
+ */
+export async function fetchBajusRates(): Promise<MetalRates> {
+  try {
+    return parseBajusPage(await readPage(BAJUS_URL));
+  } catch (official) {
+    try {
+      return parseMirrorPage(await readPage(MIRROR_URL));
+    } catch (mirror) {
+      throw new Error(`${String(official)}; ${String(mirror)}`);
+    }
+  }
 }
 
 /** Checks that an object from the rate API has every price, so the UI can trust it. */

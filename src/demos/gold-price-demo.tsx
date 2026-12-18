@@ -48,7 +48,7 @@ export function GoldPricePlayground() {
           <Segmented label="Opens on" options={MODES} value={mode} onChange={setMode} />
           <Toggle label="Silver too" checked={silver} onChange={setSilver} />
           <p className="text-xs leading-relaxed text-fg-muted">
-            <span className="font-medium text-fg">Live BAJUS</span> reads today&apos;s rate from bajus.org through{" "}
+            <span className="font-medium text-fg">Live BAJUS</span> reads today&apos;s rate from bajus.org (or bajus.info, which copies it, when bajus.org blocks the server) through{" "}
             <code className="font-mono">/api/gold-price</code>. The server checks it again every 30 minutes, and the open page
             every 30 minutes too, because the rate changes often.
           </p>

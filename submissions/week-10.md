@@ -13,7 +13,7 @@ Component: Gold Price Calculator
 Live: antu-lofistack-gallery.vercel.app/components/gold-price
 Repo: github.com/antudas01-stack/lofistack-gallery/blob/main/src/components/gallery/gold-price.tsx
 Prompt:
-Build a React + TypeScript + Tailwind component called GoldPriceCalculator for Bangladesh. The gold price changes almost every day, so never ask for the rate: read today's BAJUS rate from bajus.org through a small server route that checks again every 30 minutes, and show the day it took effect and how much it moved. If BAJUS is down, say so and use the last known rate. Pick 22K, 21K, 18K or traditional, gold or silver. Three tabs: Buy (weight in bhori-ana-roti or grams, making charge from the BAJUS minimum of 8%, stones, total in figures and words; VAT is already in the rate), My budget (what each purity buys), Sell or exchange (minus 15% or 9%, and what you pay for a new piece).
+Build a React + TypeScript + Tailwind component called GoldPriceCalculator for Bangladesh. The gold price changes almost every day, so never ask for the rate: read today's BAJUS rate (bajus.org, or bajus.info when bajus.org blocks the server) through a small server route that checks again every 30 minutes, and show the day it took effect and how much it moved. If BAJUS is down, say so and use the last known rate. Pick 22K, 21K, 18K or traditional, gold or silver. Three tabs: Buy (weight in bhori-ana-roti or grams, making charge from the BAJUS minimum of 8%, stones, total in figures and words; VAT is already in the rate), My budget (what each purity buys), Sell or exchange (minus 15% or 9%, and what you pay for a new piece).
 ```
 
 ---
