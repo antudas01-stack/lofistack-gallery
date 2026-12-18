@@ -7,6 +7,7 @@ import {
   customProgram,
   dateLabel,
   formatTaka,
+  guestLabels,
   parseTaka,
   planBudget,
   planToHtml,
@@ -610,7 +611,7 @@ export function BiyeBudget({
                       )}
                     </h3>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {SIDE_LABEL[t.side]} · {formatTaka(p.total)}
+                      {t.side === "both" ? "Both sides host" : `${SIDE_LABEL[t.side]} hosts`} · {formatTaka(p.total)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -622,6 +623,20 @@ export function BiyeBudget({
                     </p>
                   </div>
                 </div>
+                {p.guests > 0 && (
+                  <p className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">
+                      <b className="tabular-nums">{p.hostGuests}</b> {guestLabels(t.side, t.id).host}{" "}
+                      <span lang="bn" className="text-zinc-500 dark:text-zinc-400">{guestLabels(t.side, t.id).hostBn}</span>
+                    </span>
+                    {p.visitorGuests > 0 && (
+                      <span className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">
+                        + <b className="tabular-nums">{p.visitorGuests}</b> {guestLabels(t.side, t.id).visitor}{" "}
+                        <span lang="bn" className="text-zinc-500 dark:text-zinc-400">{guestLabels(t.side, t.id).visitorBn}</span>
+                      </span>
+                    )}
+                  </p>
+                )}
 
                 <label htmlFor={`${uid}-${t.id}-share`} className="mt-3 flex items-center justify-between text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
                   <span>Share of the program money</span>

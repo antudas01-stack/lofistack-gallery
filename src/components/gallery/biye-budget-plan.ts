@@ -8,7 +8,10 @@
  * - Muslim: Biye (bride's side) and Bou-bhat / Walima, the reception (groom's side), with
  *   Gaye Holud, Akd / engagement and Mehendi night as extras.
  * - Hindu: Ashirbad, Gaye Holud, Rong khela (colour fest) and Biye on the bride's side, and
- *   Bou-bhat on the groom's side.
+ *   Bou-bhat (with Phulshojja) on the groom's side, with Patipatra / Paka dekha, Aiburobhat,
+ *   the groom's own Gaye Holud and Bashi biye to add. No beef on any Hindu menu.
+ * Every program has guests from both families: at the bride's programs the groom's party
+ * (barjatri) comes too, and at Bou-bhat the bride's family (konejatri).
  * Food costs a guest are example rates; change them to the caterer's.
  */
 import { budgetWeight, bhoriRate, formatBhori, PURITY_LABEL, type BhoriWeight, type MetalRates, type Purity } from "./gold-price-bajus";
@@ -36,6 +39,11 @@ export interface ProgramTemplate {
   foodShare: number;
   /** Food cost a guest, in taka. */
   perGuest: number;
+  /**
+   * Part of the guests from the other family: the groom's side at a bride's-side program (the
+   * barjatri at Biye), the bride's side at a groom's-side one (the konejatri at Bou-bhat).
+   */
+  visitors: number;
   menu: string;
   menuBn: string;
   items: ItemTemplate[];
@@ -55,6 +63,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 15,
       foodShare: 0.4,
       perGuest: 400,
+      visitors: 0.5,
       menu: "Polao or biryani, roast, sweets",
       menuBn: "পোলাও বা বিরিয়ানি, রোস্ট, মিষ্টি",
       items: [
@@ -74,6 +83,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 10,
       foodShare: 0.55,
       perGuest: 500,
+      visitors: 0.4,
       menu: "Dinner for both families",
       menuBn: "দুই পরিবারের খাবার",
       items: [
@@ -92,6 +102,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 8,
       foodShare: 0.35,
       perGuest: 300,
+      visitors: 0.2,
       menu: "Snacks and dinner",
       menuBn: "নাশতা ও রাতের খাবার",
       items: [
@@ -109,6 +120,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 45,
       foodShare: 0.5,
       perGuest: 600,
+      visitors: 0.3,
       menu: "Kacchi biryani, borhani, jorda or firni, drinks",
       menuBn: "কাচ্চি বিরিয়ানি, বোরহানি, জর্দা/ফিরনি, পানীয়",
       core: true,
@@ -132,6 +144,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 35,
       foodShare: 0.55,
       perGuest: 550,
+      visitors: 0.2,
       menu: "Polao, roast, rezala, beef, doi and sweets",
       menuBn: "পোলাও, রোস্ট, রেজালা, গরুর মাংস, দই-মিষ্টি",
       core: true,
@@ -148,6 +161,24 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
   ],
   hindu: [
     {
+      id: "patipatra",
+      name: "Patipatra / Paka dekha",
+      nameBn: "পাটিপত্র / পাকা দেখা",
+      side: "bride",
+      weight: 8,
+      foodShare: 0.5,
+      perGuest: 350,
+      visitors: 0.4,
+      menu: "Luchi, sweets and doi",
+      menuBn: "লুচি, মিষ্টি ও দই",
+      items: [
+        item("puja", "Purohit and patipatra puja", "পুরোহিত ও পাটিপত্রের পূজা", 30),
+        item("gifts", "Sweets and gifts for the groom's family", "বরপক্ষের জন্য মিষ্টি ও উপহার", 40),
+        item("decor", "Decoration", "সাজসজ্জা", 15),
+        item("photo", "Photos", "ছবি", 15),
+      ],
+    },
+    {
       id: "ashirbad",
       name: "Ashirbad",
       nameBn: "আশীর্বাদ",
@@ -155,12 +186,30 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 10,
       foodShare: 0.5,
       perGuest: 300,
+      visitors: 0.3,
       menu: "Luchi, alur dom, sweets",
       menuBn: "লুচি, আলুর দম, মিষ্টি",
       core: true,
       items: [
         item("dala", "Ashirbad dala: dhan-durba, sweets", "আশীর্বাদের ডালা: ধান-দূর্বা, মিষ্টি", 25),
         item("gifts", "Gifts for the couple", "উপহার", 25),
+        item("decor", "Decoration", "সাজসজ্জা", 25),
+        item("photo", "Photos", "ছবি", 25),
+      ],
+    },
+    {
+      id: "aiburobhat",
+      name: "Aiburobhat",
+      nameBn: "আইবুড়ো ভাত",
+      side: "bride",
+      weight: 5,
+      foodShare: 0.6,
+      perGuest: 300,
+      visitors: 0,
+      menu: "Rice, five fries, fish head, payesh",
+      menuBn: "ভাত, পাঁচ ভাজা, মাছের মুড়ো, পায়েস",
+      items: [
+        item("gifts", "Gifts for the bride", "কনের উপহার", 50),
         item("decor", "Decoration", "সাজসজ্জা", 25),
         item("photo", "Photos", "ছবি", 25),
       ],
@@ -173,6 +222,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 15,
       foodShare: 0.45,
       perGuest: 350,
+      visitors: 0.1,
       menu: "Lunch and sweets",
       menuBn: "দুপুরের খাবার ও মিষ্টি",
       core: true,
@@ -185,6 +235,24 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       ],
     },
     {
+      id: "holud-groom",
+      name: "Groom's Gaye Holud",
+      nameBn: "বরের গায়ে হলুদ",
+      side: "groom",
+      weight: 10,
+      foodShare: 0.45,
+      perGuest: 350,
+      visitors: 0.1,
+      menu: "Lunch and sweets",
+      menuBn: "দুপুরের খাবার ও মিষ্টি",
+      items: [
+        item("tattwa", "Holud and tattwa sent to the bride", "কনের বাড়িতে হলুদ ও তত্ত্ব", 35),
+        item("decor", "Decoration", "সাজসজ্জা", 25),
+        item("music", "Dhak, sound and DJ", "ঢাক, সাউন্ড ও ডিজে", 15),
+        item("photo", "Photos and video", "ছবি ও ভিডিও", 25),
+      ],
+    },
+    {
       id: "colour",
       name: "Rong khela (colour fest)",
       nameBn: "রং খেলা",
@@ -192,6 +260,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 8,
       foodShare: 0.35,
       perGuest: 250,
+      visitors: 0.2,
       menu: "Snacks and sherbet",
       menuBn: "নাশতা ও শরবত",
       core: true,
@@ -210,6 +279,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
       weight: 42,
       foodShare: 0.5,
       perGuest: 600,
+      visitors: 0.3,
       menu: "Luchi, polao, fish, mutton, chutney, doi and sweets",
       menuBn: "লুচি, পোলাও, মাছ, খাসির মাংস, চাটনি, দই-মিষ্টি",
       core: true,
@@ -222,16 +292,34 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
         item("makeup", "Bridal makeup", "কনের সাজ", 8),
         item("cards", "Invitation cards", "নিমন্ত্রণ পত্র", 4),
         item("car", "Cars and transport", "গাড়ি ও যাতায়াত", 4),
+        item("welcome", "Bor boron: welcoming the barjatri", "বরবরণ ও বরযাত্রী আপ্যায়ন", 4),
+      ],
+    },
+    {
+      id: "bashi",
+      name: "Bashi biye",
+      nameBn: "বাসি বিয়ে",
+      side: "bride",
+      weight: 4,
+      foodShare: 0.6,
+      perGuest: 250,
+      visitors: 0.3,
+      menu: "Breakfast for both families",
+      menuBn: "দুই পরিবারের সকালের খাবার",
+      items: [
+        item("puja", "Kushandika and puja items", "কুশণ্ডিকা ও পূজার সামগ্রী", 50),
+        item("photo", "Photos", "ছবি", 50),
       ],
     },
     {
       id: "boubhat",
-      name: "Bou-bhat",
-      nameBn: "বৌভাত",
+      name: "Bou-bhat and Phulshojja",
+      nameBn: "বৌভাত ও ফুলশয্যা",
       side: "groom",
       weight: 25,
       foodShare: 0.55,
       perGuest: 550,
+      visitors: 0.2,
       menu: "Rice, fish, mutton, chutney, doi and sweets",
       menuBn: "ভাত, মাছ, খাসির মাংস, চাটনি, দই-মিষ্টি",
       core: true,
@@ -241,6 +329,7 @@ export const PROGRAMS: Record<Tradition, ProgramTemplate[]> = {
         item("photo", "Photos and video", "ছবি ও ভিডিও", 18),
         item("bride", "Bride's outfit and makeup", "কনের পোশাক ও সাজ", 14),
         item("groom", "Groom's dhuti-panjabi", "বরের ধুতি-পাঞ্জাবি", 7),
+        item("phulshojja", "Phulshojja flowers", "ফুলশয্যার ফুল", 5),
         item("cards", "Invitation cards", "নিমন্ত্রণ পত্র", 3),
         item("car", "Cars and transport", "গাড়ি ও যাতায়াত", 4),
       ],
@@ -252,6 +341,28 @@ export const TRADITION_LABEL: Record<Tradition, string> = { muslim: "Muslim", hi
 export const SIDE_LABEL: Record<Side, string> = { bride: "Bride's side", groom: "Groom's side", both: "Both sides" };
 export const SIDE_LABEL_BN: Record<Side, string> = { bride: "কনেপক্ষ", groom: "বরপক্ষ", both: "দুই পক্ষ" };
 
+/**
+ * Who the guests are at a program held by `side`: the hosts and the family who comes to them.
+ * The groom's party at Biye is the barjatri; the bride's family at Bou-bhat the konejatri.
+ */
+export function guestLabels(side: Side, programId = ""): { host: string; hostBn: string; visitor: string; visitorBn: string } {
+  const bride = { label: "bride's side", bn: "কনেপক্ষ" };
+  const groom = { label: "groom's side", bn: "বরপক্ষ" };
+  if (side === "groom") {
+    return programId === "boubhat"
+      ? { host: groom.label, hostBn: groom.bn, visitor: "bride's family", visitorBn: "কনেযাত্রী" }
+      : { host: groom.label, hostBn: groom.bn, visitor: bride.label, visitorBn: bride.bn };
+  }
+  if (side === "bride" && programId === "biye") return { host: bride.label, hostBn: bride.bn, visitor: "barjatri", visitorBn: "বরযাত্রী" };
+  return { host: bride.label, hostBn: bride.bn, visitor: groom.label, visitorBn: groom.bn };
+}
+
+/** "112 bride's side + 48 barjatri". */
+export function guestSplit(p: { guests: number; hostGuests: number; visitorGuests: number; program: { id: string; side: Side } }): string {
+  const l = guestLabels(p.program.side, p.program.id);
+  return p.visitorGuests > 0 ? `${p.hostGuests} ${l.host} + ${p.visitorGuests} ${l.visitor}` : `${p.hostGuests} ${l.host}`;
+}
+
 /** A program the user adds by name, with a plain item list. */
 export function customProgram(name: string, side: Side, id = `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`): ProgramTemplate {
   return {
@@ -262,6 +373,7 @@ export function customProgram(name: string, side: Side, id = `custom-${name.toLo
     weight: 10,
     foodShare: 0.5,
     perGuest: 400,
+    visitors: side === "both" ? 0.5 : 0.2,
     menu: "Food for guests",
     menuBn: "অতিথি আপ্যায়ন",
     items: [
@@ -302,6 +414,10 @@ export interface ProgramPlan {
   /** Money given to this program. */
   budget: number;
   guests: number;
+  /** Guests from the family holding it. */
+  hostGuests: number;
+  /** Guests from the other family (barjatri, or the bride's family at Bou-bhat). */
+  visitorGuests: number;
   /** guests × perGuest. */
   food: number;
   items: PlanLine[];
@@ -386,7 +502,8 @@ export function planBudget(input: PlanInput): BudgetPlan {
         : guests < 30
           ? "Very few guests. Consider a bigger share or fewer programs."
           : undefined;
-    return { program, budget: money, guests, food, items, total, warning };
+    const visitorGuests = Math.round(guests * Math.min(0.9, Math.max(0, program.visitors)));
+    return { program, budget: money, guests, hostGuests: guests - visitorGuests, visitorGuests, food, items, total, warning };
   });
 
   const programTotal = programs.reduce((s, p) => s + p.total, 0);
@@ -494,7 +611,7 @@ export function planToText(plan: BudgetPlan, d: EstimateDetails): string {
   if (d.weddingDate) lines.push(`Wedding: ${dateLabel(d.weddingDate)}`);
   lines.push("");
   for (const p of plan.programs) {
-    lines.push(`${p.program.name}${p.program.nameBn ? ` (${p.program.nameBn})` : ""} · ${SIDE_LABEL[p.program.side]} · ${p.guests} guests · ${formatTaka(p.total)}`);
+    lines.push(`${p.program.name}${p.program.nameBn ? ` (${p.program.nameBn})` : ""} · held by the ${SIDE_LABEL[p.program.side].toLowerCase()} · ${p.guests} guests (${guestSplit(p)}) · ${formatTaka(p.total)}`);
     lines.push(`  Food: ${p.guests} × ${formatTaka(p.program.perGuest)} = ${formatTaka(p.food)}`);
     for (const i of p.items) if (!i.off && i.amount > 0) lines.push(`  ${i.name}: ${formatTaka(i.amount)}`);
   }
@@ -520,7 +637,7 @@ export function planToHtml(plan: BudgetPlan, d: EstimateDetails): string {
     `<tr><td>${esc(label)}${labelBn ? ` <span class="bn">${esc(labelBn)}</span>` : ""}${note ? `<div class="note">${esc(note)}</div>` : ""}</td><td class="num">${money(amount)}</td></tr>`;
   const programs = plan.programs
     .map((p) => {
-      const head = `<tr class="prog"><th colspan="2">${esc(p.program.name)}${p.program.nameBn ? ` <span class="bn">${esc(p.program.nameBn)}</span>` : ""}<span class="tag">${SIDE_LABEL[p.program.side]} · ${p.guests} guests</span></th></tr>`;
+      const head = `<tr class="prog"><th colspan="2">${esc(p.program.name)}${p.program.nameBn ? ` <span class="bn">${esc(p.program.nameBn)}</span>` : ""}<span class="tag">Held by the ${SIDE_LABEL[p.program.side].toLowerCase()} · ${p.guests} guests: ${esc(guestSplit(p))}</span></th></tr>`;
       const food = row(`Food: ${p.program.menu}`, "", p.food, `${p.guests} guests × ${formatTaka(p.program.perGuest)}`);
       const items = p.items.filter((i) => !i.off && i.amount > 0).map((i) => row(i.name, i.nameBn, i.amount)).join("");
       const sub = `<tr class="sub"><td>${esc(p.program.name)} total</td><td class="num">${money(p.total)}</td></tr>`;

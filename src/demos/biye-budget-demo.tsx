@@ -48,7 +48,11 @@ export function BiyeBudgetPlayground() {
           <p className="text-xs leading-relaxed text-fg-muted">
             <span className="font-medium text-fg">Muslim</span> starts with Biye (bride&apos;s side) and Bou-bhat / Walima (groom&apos;s
             side), with Gaye Holud, Akd and Mehendi to add. <span className="font-medium text-fg">Hindu</span> has Ashirbad, Gaye Holud,
-            Rong khela and Biye on the bride&apos;s side and Bou-bhat on the groom&apos;s.
+            Rong khela and Biye on the bride&apos;s side and Bou-bhat with Phulshojja on the groom&apos;s, with Patipatra / Paka dekha,
+            Aiburobhat, the groom&apos;s Gaye Holud and Bashi biye to add. No beef on Hindu menus.
+          </p>
+          <p className="text-xs leading-relaxed text-fg-muted">
+            Guests count both families: the groom&apos;s side at the bride&apos;s programs (the barjatri at Biye), the bride&apos;s family at Bou-bhat. The host pays for all.
           </p>
           <p className="text-xs leading-relaxed text-fg-muted">
             The gold is priced at today&apos;s BAJUS rate through <code className="font-mono">/api/gold-price</code>, the same route as the
