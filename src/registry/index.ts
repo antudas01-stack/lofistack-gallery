@@ -1113,6 +1113,135 @@ Style: presets (Classic, Ink, Ocean, Sunset, Forest, Grape), dots (square, round
 
 Actions: download PNG (512 / 1024 / 2048) or SVG, copy image, Web Share, and a share link (?qr=) that opens the page with the same code. Props: title, description, defaultValue, placeholder, defaultPreset, defaultStyle, defaultLogo, defaultLogoSrc, defaultFrame, defaultCaption, defaultPhoneAction, showStyle, urlParam, fileName, onChange. Export encodeQr and qrToSvg. Container query layout, light and dark mode, labelled controls, radio groups with arrow keys, a live region for status.`,
   },
+  {
+    slug: "gold-price",
+    name: "Gold Price Calculator",
+    type: "form",
+    week: 10,
+    addedOn: "2026-12-18",
+    summary: "Today's BAJUS gold rate, read live, with the price of any weight in bhori or grams, what a budget buys, and what old gold is worth.",
+    description:
+      "A gold and silver price calculator for Bangladesh that never needs the rate typed in. The gold price changes often, sometimes twice in a day, so it reads the official rate from bajus.org through a small server route that checks again every 30 minutes, and the open page checks again every 30 minutes and whenever you come back to it. It shows which day the rate took effect, how long it has been unchanged, and how much it moved since the last rate you saw. If BAJUS can't be reached it says so and shows the last known rate. Pick 22K, 21K, 18K or traditional and work out three things. Buy: weight in bhori, ana, roti and point or in grams (1 bhori = 16 ana = 96 roti = 11.664 g), the making charge (BAJUS minimum 8%, with a warning below it) and stones, with the total in figures and in words (lakh and crore). VAT is already in the BAJUS rate, so it isn't added again. Budget: the most each purity buys for your money, making charge included. Sell or exchange: old jewellery from the same shop valued on the gold only, minus 15% to sell or 9% to exchange, and what you pay or get back against the new piece. One bhori always costs exactly what BAJUS announces (the gram rate × 11.664, cut to whole taka). A shop's own rate can be used instead. `parseBajusPage`, `buyQuote`, `budgetWeight`, `oldGoldQuote`, `bhoriToGrams` and `gramsToBhori` are exported for use without the UI.",
+    sourcePath: "src/components/gallery/gold-price.tsx",
+    extraSourcePaths: ["src/components/gallery/gold-price-bajus.ts"],
+    usage: `import { GoldPriceCalculator } from "@/components/gallery/gold-price";
+
+<GoldPriceCalculator
+  rateUrl="/api/gold-price" // reads today's BAJUS rate
+  defaultPurity="22k"
+  defaultMaking={10}
+  onChange={(r) => console.log(r.buy?.total, r.rates?.effectiveDate)}
+/>
+
+// app/api/gold-price/route.ts: reads bajus.org, at most every 30 minutes
+import { fetchBajusRates, SAVED_RATES } from "@/components/gallery/gold-price-bajus";
+
+export const revalidate = 1800;
+
+export async function GET() {
+  try {
+    return Response.json(await fetchBajusRates());
+  } catch (error) {
+    if (process.env.NEXT_PHASE === "phase-production-build") return Response.json(SAVED_RATES);
+    throw error; // keeps serving the last good rate
+  }
+}`,
+    props: [
+      { name: "rateUrl", type: "string | null", default: `"/api/gold-price"`, description: "Where to read today's rate. null turns fetching off and shows the saved rate." },
+      { name: "rates", type: "MetalRates", description: "Fixed rates (taka per gram for gold and silver). Nothing is fetched." },
+      { name: "refreshMinutes", type: "number", default: "30", description: "How often the open page checks the rate again. It also checks when you come back to the tab." },
+      { name: "defaultMetal", type: `"gold" | "silver"`, default: `"gold"`, description: "Metal at the start." },
+      { name: "defaultPurity", type: `"22k" | "21k" | "18k" | "traditional"`, default: `"22k"`, description: "Purity at the start." },
+      { name: "defaultMode", type: `"buy" | "budget" | "old"`, default: `"buy"`, description: "Tab at the start: buy, my budget, or sell or exchange." },
+      { name: "defaultGrams", type: "number", default: "11.664", description: "Starting weight in grams (1 bhori)." },
+      { name: "makingPresets", type: "number[]", default: "[8, 10, 12, 15]", description: "Making charge chips, in percent. Other opens a free field." },
+      { name: "defaultMaking", type: "number", default: "8", description: "Making charge at the start, in percent." },
+      { name: "minimumMaking", type: "number", default: "8", description: "BAJUS minimum making charge. Anything lower shows a warning." },
+      { name: "vatPercent", type: "number", default: "0", description: "VAT added on top. 0 because the BAJUS rate already includes VAT." },
+      { name: "sellDeduction", type: "number", default: "15", description: "Percent taken off when selling old jewellery back to the shop." },
+      { name: "exchangeDeduction", type: "number", default: "9", description: "Percent taken off when exchanging old jewellery for new." },
+      { name: "defaultBudget", type: "number", default: "100000", description: "Starting budget in taka." },
+      { name: "showSilver", type: "boolean", default: "true", description: "Shows the gold / silver switch." },
+      { name: "rememberRates", type: "boolean", default: "true", description: "Keeps the last rate on the device so it shows at once and a change can be shown." },
+      { name: "onChange", type: "(result: GoldPriceResult) => void", description: "Called with { metal, mode, rates, status, buy, budget, old } on every change." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["Checking the rate", "Live BAJUS rate (changed today / unchanged for N days)", "Rate moved since your last visit", "BAJUS can't be reached: last known rate", "Shop's own rate", "Buy in bhori-ana-roti or grams", "Stones added", "Making charge under the minimum", "Budget by purity", "Sell (−15%)", "Exchange (−9%): you pay / the shop pays", "Gold / silver", "Copied"],
+    accessibility: [
+      "The rate line is a status region, so a new rate or a failed check is announced.",
+      "Purity cards, metal, making charge and sell or exchange are radio groups; each purity card names its price a bhori and a gram.",
+      "The three tasks are tabs with a labelled tab panel.",
+      "Bhori, ana, roti and point are separate labelled fields inside a fieldset, with the same weight in grams read out under them.",
+      "The total is a polite live region and is also written in words.",
+      "A making charge under the BAJUS minimum is a role=alert message, not only a colour.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called GoldPriceCalculator for Bangladesh, with no dependencies. The gold price changes often, so it must read today's rate itself.
+
+Rate: a server route /api/gold-price reads https://www.bajus.org/gold-price (taka per gram for 22K, 21K, 18K and traditional gold and silver) and the date from the notice PDF name. Cache it for 30 minutes; if BAJUS fails, keep serving the last good rate. Reject the page if any price is missing or out of order. The component fetches the route, checks again every 30 minutes and when the tab comes back, keeps the last rate on the device, and shows: the day it took effect, how long it has been unchanged, the change since the last rate seen, and a clear message with the last known rate when BAJUS can't be reached. Allow a shop's own rate.
+
+Maths: 1 bhori = 16 ana = 96 roti = 960 point = 11.664 g. Price a bhori = gram rate × 11.664 cut to whole taka, so it matches the BAJUS announcement. VAT is in the rate. Making charge from 8% (BAJUS minimum, warn below). Old jewellery from the same shop: gold value only, minus 15% to sell or 9% to exchange.
+
+UI: purity cards with today's price a bhori and a gram, gold / silver switch, and three tabs. Buy: weight in bhori-ana-roti-point or grams, quick weights, making charge chips, stones, a receipt and the total in figures and words (lakh, crore). Budget: what each purity buys, making charge included. Sell or exchange: what you get, or what you pay against the new piece. Copy the result. Elegant serif numbers, gold accents, light and dark mode, container queries, labelled fields, radio groups, live regions. Export the maths and the page reader.`,
+  },
+  {
+    slug: "leave-planner",
+    name: "Leave Planner 2027",
+    type: "table",
+    week: 10,
+    addedOn: "2026-12-18",
+    summary: "Bangladesh's 2027 public holidays in a year table, with the leave days that turn them into the longest breaks.",
+    description:
+      "A leave planner for 2027 built on the holiday list the cabinet approved on 2 November 2026: 28 dates, every day of the Eid and Puja breaks included, with the Islamic holidays marked because they follow the moon. Enter how many leave days you have and your weekly days off (Friday and Saturday by default; Friday only or Saturday and Sunday work too), and it finds where leave joins weekends and holidays into breaks. Most days off puts each leave day where it adds the most days off (10 days give 52 days off in 2027, mostly long weekends), Week-long breaks only counts stretches of 7 days or more (10 days give both Eids as 10-day breaks plus two 9-day ones), and One long trip puts all the leave into the longest single break (24 days for 10). The planner checks every choice with dynamic programming, so the answer is the best possible, not a guess. The year is a real table, months by days, with holidays, weekends, the leave to take and a gold line under each break. Tap a working day to mark leave you already have, tap a suggested day to drop it, or skip a whole break, and it plans again. A second table lists the breaks with the leave dates and the holidays inside. Download the breaks as a calendar file or copy the plan as text. Hill district workers can add Chaitra Sankranti. `planLeave`, `planToIcs` and the holiday list are exported for use without the UI.",
+    sourcePath: "src/components/gallery/leave-planner.tsx",
+    extraSourcePaths: ["src/components/gallery/leave-planner-holidays.ts"],
+    usage: `import { LeavePlanner, planLeave, BD_HOLIDAYS_2027 } from "@/components/gallery/leave-planner";
+
+<LeavePlanner
+  defaultLeaveDays={14}
+  defaultWeekend={["fri", "sat"]}
+  defaultStyle="most" // "week" | "trip"
+  onChange={(plan) => console.log(plan.daysOff, plan.breaks)}
+/>
+
+// Or without the UI:
+const plan = planLeave({
+  year: 2027,
+  holidays: BD_HOLIDAYS_2027,
+  weekend: ["fri"],
+  leaveDays: 10,
+});`,
+    props: [
+      { name: "title", type: "string", default: `"Leave planner"`, description: "Heading. The year is added after it." },
+      { name: "year", type: "number", default: "2027", description: "Year to plan." },
+      { name: "holidays", type: "Holiday[]", default: "BD_HOLIDAYS_2027", description: "Holidays: { date, name, nameBn?, kind, moon?, regional? }. Pass another country's or year's list." },
+      { name: "defaultLeaveDays", type: "number", default: "10", description: "Leave days at the start." },
+      { name: "maxLeaveDays", type: "number", default: "60", description: "Most leave days that can be entered." },
+      { name: "defaultWeekend", type: "Weekday[]", default: `["fri", "sat"]`, description: "Weekly days off at the start." },
+      { name: "defaultStyle", type: `"most" | "week" | "trip"`, default: `"most"`, description: "Most days off, week-long breaks (7 days or more only), or one long trip." },
+      { name: "weekStart", type: "Weekday", default: `"sat"`, description: "First day in the weekly days off picker." },
+      { name: "showRegional", type: "boolean", default: "true", description: "Shows the switch for holidays only some districts get (Chaitra Sankranti in the hill districts)." },
+      { name: "defaultRegional", type: "boolean", default: "false", description: "Counts those regional holidays at the start." },
+      { name: "from", type: "string (YYYY-MM-DD)", description: "First day to plan. Default: today, or 1 January if the year hasn't started." },
+      { name: "onChange", type: "(plan: LeavePlan) => void", description: "Called with { days, breaks, leaveUsed, leaveLeft, daysOff, freeDays, problem } on every change." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["Most days off", "Week-long breaks", "One long trip", "Leave you already have", "Suggested day dropped", "Break skipped", "Plan from a later date (earlier days faded)", "Friday-only or Sat + Sun weekend", "Hill districts", "No leave days", "More marked days than leave", "Copied / calendar saved"],
+    accessibility: [
+      "The year is a real table with a caption, a column header for each day and a row header for each month; it scrolls sideways in a labelled, focusable region with the month column fixed.",
+      "Every day has a full description for screen readers, for example \"Wednesday 10 March: Eid-ul-Fitr (depends on the moon), part of a 10-day break\".",
+      "Days you can change are buttons with aria-pressed, so marking your own leave works with the keyboard.",
+      "Colour is never the only signal: the legend names each colour, moon holidays carry a ☾, and the breaks table spells everything out.",
+      "Weekly days off are toggle buttons named in full, and the plan style is a radio group.",
+      "The summary is a polite live region; problems use role=alert and confirmations role=status.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 component called LeavePlanner, with no dependencies: a 2027 leave planner for Bangladesh.
+
+Data: the 2027 public holidays the cabinet approved on 2 November 2026, one entry per day (Eid-ul-Fitr 8-12 March, Eid-ul-Azha 15-20 May, Durga Puja 9-10 October and the rest), with Bangla names, general or executive order, moon (Islamic holidays can move a day) and regional (Chaitra Sankranti, hill districts only).
+
+Planner: export a pure function planLeave({ year, holidays, weekend, leaveDays, from, style, pinned, blocked }). A break is a run of weekends, holidays and leave days with a working day on each side. Use dynamic programming over the days and the leave left to get the most days off in breaks, preferring fewer leave days on a tie. Styles: most days off, week-long breaks (only breaks of 7 days or more), one long trip (the single longest break). Pinned days are leave the person already has and count against the total; blocked days can't be leave. Check it against an exhaustive search for small totals.
+
+UI: leave days stepper, weekly days off toggles (Friday and Saturday by default), plan style, a hill districts switch. A summary: X leave days → Y days off. The year as a real table, months by days 1-31: holidays, weekends, leave to take, your own leave, a gold line under each break, faded past days. Tap a working day to mark your leave, tap a suggested day to drop it. A breaks table with dates, days off, leave dates and holidays, and Skip on each. Download an .ics calendar and copy the plan as text. Light and dark mode, container queries, sticky month column, sideways scroll on phones, labels for every cell.`,
+  },
 ];
 
 export function getComponent(slug: string) {

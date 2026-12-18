@@ -27,6 +27,8 @@ import {
   DocumentConverterStates,
 } from "./document-converter-demo";
 import { QrStudioCard, QrStudioPlayground, QrStudioStates } from "./qr-studio-demo";
+import { GoldPriceCard, GoldPricePlayground, GoldPriceStates } from "./gold-price-demo";
+import { LeavePlannerCard, LeavePlannerPlayground, LeavePlannerStates } from "./leave-planner-demo";
 import { GhostSnakeCard, GhostSnakePlayground, GhostSnakeStates } from "./ghost-snake-demo";
 import { CommandPaletteCard, CommandPalettePlayground, CommandPaletteStates } from "./command-palette-demo";
 import { ReceiptCardCard, ReceiptCardPlayground, ReceiptCardStates } from "./receipt-card-demo";
@@ -77,6 +79,8 @@ const DEMOS: Record<string, Record<DemoView, ComponentType>> = {
     card: DocumentConverterCard,
   },
   "qr-studio": { playground: QrStudioPlayground, states: QrStudioStates, card: QrStudioCard },
+  "gold-price": { playground: GoldPricePlayground, states: GoldPriceStates, card: GoldPriceCard },
+  "leave-planner": { playground: LeavePlannerPlayground, states: LeavePlannerStates, card: LeavePlannerCard },
 };
 
 /** Client-side lookup so server pages can render a demo by slug. */
