@@ -1344,6 +1344,115 @@ Plan: set aside a share for the bride's gold, priced at today's BAJUS rate from 
 
 Output an estimated invoice for the client: number, date, valid until, programs with guests and items, gold, buffer, total in words; print, save as PDF, copy as text. Light and dark mode, labelled fields. Export the plan maths.`,
   },
+  {
+    slug: "cgpa-planner",
+    name: "CGPA Target Planner",
+    type: "chart",
+    week: 12,
+    addedOn: "2026-12-22",
+    summary: "Your results and a target CGPA in: the GPA needed in every semester left, as a chart you can drag, on your own university's grading.",
+    description:
+      "A chart for university students in Bangladesh. Add the GPA of each finished semester (or only the CGPA) and a target, and it works out the GPA needed in every semester left, and what that means in real grades: 3.62 over five courses is 3 × A and 2 × A−. The chart shows each semester's GPA as a dot, the CGPA as a line, the target, and a shaded range of where the CGPA can still end. Drag a dot of a semester to come, or move it with the arrow keys, and the other semesters change to keep the target. It says plainly when a target is already safe or out of reach, with the highest CGPA still possible. Every university grades differently, so UGC's scale, AIUB, UIU and the NSU / BRAC / IUB scale are built in, and any other can be uploaded: a photo or screenshot of the grading table, a PDF, Word, Excel or CSV file, or pasted text. The table is read whatever its column order, shown for correction, then used. Results can be uploaded too, semester by semester or course by course with letter grades. Everything is read on the device. `planCgpa`, `gradeMix`, `readScale` and `readResults` are exported for use without the UI.",
+    sourcePath: "src/components/gallery/cgpa-planner.tsx",
+    extraSourcePaths: [
+      "src/components/gallery/cgpa-planner-chart.tsx",
+      "src/components/gallery/cgpa-planner-plan.ts",
+      "src/components/gallery/cgpa-planner-upload.tsx",
+      "src/components/gallery/cgpa-planner-import.ts",
+      "src/components/gallery/document-converter-engine.ts",
+    ],
+    usage: `import { CgpaPlanner } from "@/components/gallery/cgpa-planner";
+
+<CgpaPlanner
+  defaultResults={[{ gpa: 3.1 }, { gpa: 3.25 }, { gpa: 3.4 }, { gpa: 3.3 }]}
+  defaultSemesters={8}
+  defaultTarget={3.5}
+  defaultScale="ugc" // "nsu", "uiu", "aiub", or upload another
+  onChange={(plan) => console.log(plan.status, plan.needed, plan.highest)}
+/>`,
+    props: [
+      { name: "defaultResults", type: "{ gpa: number; credits?: number }[]", default: "[]", description: "Results so far, one a semester." },
+      { name: "defaultKnown", type: "{ cgpa: number; credits: number; semesters: number }", description: "Start from the CGPA alone." },
+      { name: "defaultSemesters", type: "number", default: "8", description: "Semesters in the whole degree, up to 16." },
+      { name: "defaultTarget", type: "number", default: "3.5", description: "The CGPA to finish on." },
+      { name: "defaultCredits", type: "number", default: "20", description: "Credits in a semester, unless one says otherwise." },
+      { name: "defaultFixed", type: "Record<number, number>", description: "GPAs already decided for semesters to come, by semester number." },
+      { name: "defaultCourses", type: "number", default: "5", description: "Courses in a semester, for the grades needed." },
+      { name: "scales", type: "GradeScale[]", default: "SCALES", description: "Grading scales to choose from, each with its letters and points, best first." },
+      { name: "defaultScale", type: "string", description: "Id of the scale to start on. Defaults to the first." },
+      { name: "defaultUpload", type: `{ kind: "scale" | "results"; text: string }`, description: "Opens the upload panel with this text already read." },
+      { name: "targets", type: "number[]", default: "[3, 3.25, 3.5, 3.75]", description: "Quick targets." },
+      { name: "onChange", type: "(plan: CgpaPlan) => void", description: "Called with the plan: status, needed GPA, highest and lowest CGPA, and every semester." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["Reachable", "Semesters fixed by you", "Out of reach, with the highest possible", "Already safe", "All semesters finished", "A GPA missing or too high", "Only the CGPA known", "Grading list uploaded and corrected", "Results uploaded", "File unreadable"],
+    accessibility: [
+      "Each open dot is a slider: arrow keys move it by 0.05, Page Up and Down by 0.25, Delete lets it go, and its value is read with the CGPA after it.",
+      "The table under the chart holds every number and takes the same input, so the chart is never the only way in.",
+      "The answer is a status region, so it is read out when a number changes.",
+      "GPA and CGPA differ by shape as well as colour (dots and a line); the two colours were checked for colour blindness in both themes.",
+      "File reading reports its progress in a status region and problems as alerts; the scale and entry pickers are labelled.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 chart called CgpaPlanner for university students in Bangladesh.
+
+Input: the GPA (and credits) of each finished semester, or only the CGPA, plus the target CGPA and the number of semesters in the degree. Output: the GPA needed in every semester left, rounded up so the target is always met, and the same thing in real grades over n equal courses (3 × A and 2 × A−).
+
+Chart (plain SVG, no library): a dot for each semester's GPA, a line for the CGPA, a dashed target line, and a shaded range from bare passes to top grades showing where the CGPA can still end. Dots of semesters to come can be dragged or moved with the arrow keys; the other semesters are worked out again to keep the target. Hover and focus show the numbers, and a table below holds all of them. Say clearly when the target is safe or out of reach, with the highest CGPA possible.
+
+Grading: each university has its own. Build in UGC, AIUB, UIU and NSU / BRAC / IUB, and let students upload their own grading table (photo, PDF, Word, Excel, CSV or pasted text) whatever the column order, correct what was read, and use it. Let them upload results too, by semester or by course. Read files on the device only. Light and dark mode; colour-blind safe. Export the maths.`,
+  },
+  {
+    slug: "new-year-wish",
+    name: "New Year Wish 2027",
+    type: "card",
+    week: 12,
+    addedOn: "2026-12-22",
+    summary: "Type a name and send a link. It opens with their name in fireworks, a countdown to midnight, and the real show when 2027 begins.",
+    description:
+      "A New Year card you send as a link. Type who it is for, pick a message in Bangla or English (or write your own) and a sky, then copy the link or send it on WhatsApp. The link opens a full-screen page: a sealed wish, then a night sky over a Dhaka rooftop skyline and river, with the person's name written in sparks and a live countdown. At midnight on the reader's own clock the year bursts into the sky, then their name, then the fireworks keep going, mirrored in the water. The fireworks are drawn on one canvas without a library; the letters are traced from the font, so Bangla names work as well as English ones. The whole wish travels in the part of the link after the #, which browsers never send to a server, so no name or message is stored. The canvas rests when it is off screen or the tab is hidden, and with reduced motion it draws a still picture instead. `NewYearWishScene` shows a wish anywhere, `NewYearWishFromLink` reads one from the address, and `wishToHash` / `wishFromHash` make and read links.",
+    sourcePath: "src/components/gallery/new-year-wish.tsx",
+    extraSourcePaths: [
+      "src/components/gallery/new-year-wish-scene.tsx",
+      "src/components/gallery/new-year-wish-fireworks.ts",
+      "src/components/gallery/new-year-wish-link.ts",
+    ],
+    usage: `import { NewYearWish } from "@/components/gallery/new-year-wish";
+
+// Where people write a wish
+<NewYearWish defaultLanguage="bn" year={2027} linkBase="/wish" />
+
+// app/wish/page.tsx: the page the link opens
+import { NewYearWishFromLink } from "@/components/gallery/new-year-wish-scene";
+
+<main className="fixed inset-0">
+  <NewYearWishFromLink makeHref="/" />
+</main>`,
+    props: [
+      { name: "defaultTo / defaultFrom", type: "string", default: `""`, description: "The two names, up to 24 characters. Both can stay empty." },
+      { name: "defaultLanguage", type: `"bn" | "en"`, default: `"bn"`, description: "Language of the wish, its digits and its ready messages." },
+      { name: "defaultMessage", type: "number | string", default: "0", description: "A ready message by index, or your own words (up to 160 characters)." },
+      { name: "defaultTheme", type: `"gold" | "rose" | "aqua"`, default: `"gold"`, description: "Colours of the sky and the sparks." },
+      { name: "year", type: "number", default: "2027", description: "The year that is about to begin." },
+      { name: "linkBase", type: "string", default: `"/wish"`, description: "The page that shows a wish." },
+      { name: "defaultMoment", type: `"live" | "midnight"`, default: `"live"`, description: "What the preview starts on." },
+      { name: "still", type: "boolean", default: "false", description: "A still preview, without moving fireworks." },
+      { name: "onChange", type: "(wish: Wish) => void", description: "Called with the wish on every change." },
+      { name: "className", type: "string", description: "Extra classes for the section." },
+    ],
+    states: ["Sealed", "Counting down", "Midnight", "After the new year has begun", "Bangla and English", "Three skies", "Own message", "No names", "Link cut short", "Reduced motion: a still picture"],
+    accessibility: [
+      "The canvas is decoration and hidden from screen readers; the name, countdown and message are real text in the right language.",
+      "Until it is opened, only the cover can be reached; after that, only the wish.",
+      "The countdown is a timer, so it can be read but is not announced every second.",
+      "prefers-reduced-motion gets one still picture with no flashes, and the text appears in place.",
+      "Messages, language and sky are radio groups; the result of copying is a status message.",
+    ],
+    prompt: `Build a reusable React 19 + TypeScript + Tailwind v4 card called NewYearWish. Someone types a name, picks a message in Bangla or English (or writes one) and a sky colour, and gets a link to send on WhatsApp.
+
+The link opens a full-screen page: a sealed cover with the person's name and one button, then a night sky over a Dhaka rooftop skyline (water tanks, a mosque, a cable-stayed bridge, palms) and a river with a small boat. A rocket goes up and its sparks fly into the shape of their name, then fall. Below it: a live countdown to 1 January 2027 at midnight on the reader's own clock, the message and the sender's name. At midnight: the year in sparks, the name again, then fireworks reflected in the river.
+
+Draw the fireworks on one canvas with no library, and trace the letters from the font so Bangla names work. Put the whole wish in the link after the # so nothing reaches a server, and handle links that are cut short. Rest the canvas off screen and in hidden tabs. With reduced motion, show a still picture. Calm and elegant, readable text over the sky, works from a small phone to a desktop.`,
+  },
 ];
 
 export function getComponent(slug: string) {

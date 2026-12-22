@@ -31,6 +31,8 @@ import { GoldPriceCard, GoldPricePlayground, GoldPriceStates } from "./gold-pric
 import { LeavePlannerCard, LeavePlannerPlayground, LeavePlannerStates } from "./leave-planner-demo";
 import { CashOutChargeCard, CashOutChargePlayground, CashOutChargeStates } from "./cash-out-charge-demo";
 import { BiyeBudgetCard, BiyeBudgetPlayground, BiyeBudgetStates } from "./biye-budget-demo";
+import { CgpaPlannerCard, CgpaPlannerPlayground, CgpaPlannerStates } from "./cgpa-planner-demo";
+import { NewYearWishCard, NewYearWishPlayground, NewYearWishStates } from "./new-year-wish-demo";
 import { GhostSnakeCard, GhostSnakePlayground, GhostSnakeStates } from "./ghost-snake-demo";
 import { CommandPaletteCard, CommandPalettePlayground, CommandPaletteStates } from "./command-palette-demo";
 import { ReceiptCardCard, ReceiptCardPlayground, ReceiptCardStates } from "./receipt-card-demo";
@@ -85,6 +87,8 @@ const DEMOS: Record<string, Record<DemoView, ComponentType>> = {
   "leave-planner": { playground: LeavePlannerPlayground, states: LeavePlannerStates, card: LeavePlannerCard },
   "cash-out-charge": { playground: CashOutChargePlayground, states: CashOutChargeStates, card: CashOutChargeCard },
   "biye-budget": { playground: BiyeBudgetPlayground, states: BiyeBudgetStates, card: BiyeBudgetCard },
+  "cgpa-planner": { playground: CgpaPlannerPlayground, states: CgpaPlannerStates, card: CgpaPlannerCard },
+  "new-year-wish": { playground: NewYearWishPlayground, states: NewYearWishStates, card: NewYearWishCard },
 };
 
 /** Client-side lookup so server pages can render a demo by slug. */

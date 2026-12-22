@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Cinzel, Cormorant_Garamond, Geist, Geist_Mono, Pinyon_Script } from "next/font/google";
+import { Cinzel, Cormorant_Garamond, Geist, Geist_Mono, Noto_Serif_Bengali, Pinyon_Script } from "next/font/google";
 import Script from "next/script";
-import { SiteFooter, SiteHeader } from "@/components/site/site-header";
 import { siteConfig } from "@/site.config";
 import "./globals.css";
 
@@ -31,8 +30,11 @@ const invitationSerif = Cormorant_Garamond({
   preload: false,
 });
 const invitationCaps = Cinzel({ subsets: ["latin"], variable: "--inv-font-caps", preload: false });
+// Bangla names and messages in the New Year wish.
+const banglaSerif = Noto_Serif_Bengali({ subsets: ["bengali"], variable: "--inv-font-bangla", preload: false });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.siteUrl),
   title: {
     default: siteConfig.name,
     template: `%s · ${siteConfig.name}`,
@@ -48,23 +50,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${invitationScript.variable} ${invitationSerif.variable} ${invitationCaps.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${invitationScript.variable} ${invitationSerif.variable} ${invitationCaps.variable} ${banglaSerif.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         <Script id="theme-init" strategy="beforeInteractive">
           {themeScript}
         </Script>
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          Skip to content
-        </a>
-        <SiteHeader />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter />
+        {children}
       </body>
     </html>
   );
